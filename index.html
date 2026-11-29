@@ -440,14 +440,14 @@ async function loadDuration(track){
 async function addFiles(fileList){
   if(uploading){ showToast('Masih mengunggah — tunggu sampai selesai dulu ya'); return; }
   await loadCloudTracks();
-  const files=[...fileList].filter(f=> /audio|mp3/i.test(f.type) || /\.mp3$/i.test(f.name));
+  const files=[...fileList].filter(f=> (!f.type && !f.name) || /audio|mp3/i.test(f.type||'') || /\.mp3$/i.test(f.name||''));
   if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
   // skip file yang namanya sudah ada di daftar (anti-dobel)
   const seen = new Set();
   const fresh = files.filter(f=>{
-    const key = f.name.toLowerCase() + '|' + f.size;
+    const key = (f.name||'tanpa-nama.mp3').toLowerCase() + '|' + f.size;
     if(seen.has(key)) return false; seen.add(key);
-    if(tracks.some(t=> t.name.toLowerCase()===f.name.toLowerCase() && t.size===f.size)){ showToast('Lagu "'+f.name+'" sudah ada di daftar — dilewati'); return false; }
+    if(tracks.some(t=> t.name.toLowerCase()===(f.name||'tanpa-nama.mp3').toLowerCase() && t.size===f.size)){ showToast('Lagu "'+f.name+'" sudah ada di daftar — dilewati'); return false; }
     return true;
   });
   if(!fresh.length) return;
@@ -463,7 +463,7 @@ async function doUpload(files){
   let added=0, failed=0;
   for(const file of files){
     const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + new Date().toTimeString().slice(0,8).replace(/:/g,'');
-    const storageName = userPrefix() + stamp + '-' + sanitizeName(file.name);
+    const storageName = userPrefix() + stamp + '-' + sanitizeName(file.name || 'file-tanpa-nama.mp3');
     showToast('Mengunggah ' + file.name + ' ke cloud...');
     const { error } = await supabaseClient.storage.from(BUCKET).upload(storageName, file, { upsert: false, contentType: 'audio/mpeg' });
     if(error){ failed++; console.error(error); showToast('Upload gagal: ' + error.message); continue; }
@@ -592,13 +592,13 @@ function renderVideos(){
 async function addVideoFiles(fileList){
   if(uploadingVideo){ showToast('Masih mengunggah video — tunggu sampai selesai dulu ya'); return; }
   await loadVideos();
-  const files=[...fileList].filter(f=> /video/i.test(f.type) || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name));
+  const files=[...fileList].filter(f=> (!f.type && !f.name) || /video/i.test(f.type||'') || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name||''));
   if(!files.length){ showToast('File tidak dikenali — pilih file video ya'); return; }
   const seen = new Set();
   const fresh = files.filter(f=>{
-    const key = f.name.toLowerCase() + '|' + f.size;
+    const key = (f.name||'tanpa-nama.mp4').toLowerCase() + '|' + f.size;
     if(seen.has(key)) return false; seen.add(key);
-    if(videos.some(v=> v.name.toLowerCase()===f.name.toLowerCase() && v.size===f.size)){ showToast('Video "'+f.name+'" sudah ada — dilewati'); return false; }
+    if(videos.some(v=> v.name.toLowerCase()===(f.name||'tanpa-nama.mp4').toLowerCase() && v.size===f.size)){ showToast('Video "'+f.name+'" sudah ada — dilewati'); return false; }
     return true;
   });
   if(!fresh.length) return;
@@ -610,7 +610,7 @@ async function addVideoFiles(fileList){
     let added=0, failed=0;
     for(const file of fresh){
       const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + new Date().toTimeString().slice(0,8).replace(/:/g,'');
-      const storageName = videoPrefix() + stamp + '-' + sanitizeName(file.name);
+      const storageName = videoPrefix() + stamp + '-' + sanitizeName(file.name || 'video-tanpa-nama.mp4');
       showToast('Mengunggah video ' + file.name + '...');
       const { error } = await supabaseClient.storage.from(BUCKET).upload(storageName, file, { upsert: false, contentType: file.type || 'video/mp4' });
       if(error){ failed++; console.error(error); showToast('Upload video gagal: ' + error.message); continue; }
