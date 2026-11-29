@@ -142,7 +142,7 @@
   <header class="top">
     <div class="badge"><i></i> Koleksi Musik Pribadi</div>
     <h1>Penyimpanan<br><span>MP3 Kamu.</span></h1>
-    <p class="lead">Upload lagu dari HP atau laptop, putar langsung, cari, urutkan, dan unduh lagi kapan pun selama tab ini terbuka. Tanpa daftar, tanpa ribet.</p>
+    <p class="lead">Upload lagu dari HP atau laptop — tersimpan di cloud Supabase, jadi semua orang yang buka link ini bisa melihat dan memutarnya. Tanpa daftar, tanpa ribet.</p>
   </header>
 
   <div class="stats">
@@ -160,18 +160,18 @@
       <button class="btn btn-accent" id="pickBtn" type="button">＋ Pilih File MP3</button>
       <button class="btn btn-ghost" id="playAllBtn" type="button">▶ Putar Semua</button>
     </div>
-    <div class="hint">File tersimpan selama tab ini terbuka — unduh dari daftar untuk menyimpan permanen di perangkat.</div>
+    <div class="hint">File tersimpan di cloud Supabase (bucket mp3) — semua orang yang buka link ini melihat lagu yang sama.</div>
     <input type="file" id="fileInput" accept=".mp3,audio/mpeg,audio/*" multiple hidden>
   </div>
 
   <div class="storage">
-    <div class="storage-top"><span>Penggunaan sesi ini</span><span id="storageText">0 file • 0 MB</span></div>
+    <div class="storage-top"><span>Penggunaan cloud Supabase</span><span id="storageText">0 file • 0 MB</span></div>
     <div class="bar"><i id="storageBar"></i></div>
-    <p style="margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.5">Bar ini hanya visual dari total ukuran file yang kamu upload di sesi ini (patokan 500 MB). File tidak dikirim ke server mana pun.</p>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.5">Total ukuran file di cloud Supabase. Paket Free: 1 GB storage.</p>
   </div>
 
   <div class="section-head" style="margin-top:26px">
-    <div><h2>Daftar Lagu</h2><p id="listSub">Belum ada lagu. Upload dulu untuk mulai mendengarkan.</p></div>
+    <div><h2>Daftar Lagu</h2><p id="listSub">Belum ada lagu di cloud. Upload dulu untuk mulai mendengarkan.</p></div>
     <button class="btn btn-ghost" id="clearBtn" type="button" style="display:none">Hapus Semua</button>
   </div>
 
@@ -204,7 +204,7 @@
     <div class="tip"><b>🔎 Cari cepat</b><p>Ketik judul di kolom pencarian — daftar langsung tersaring tanpa perlu reload halaman.</p></div>
   </div>
 
-  <footer>Dibuat untuk Tian Zeb • Semua file diputar langsung dari perangkat kamu, tidak diunggah ke internet.</footer>
+  <footer>Dibuat untuk Tian Zeb • File tersimpan di Supabase, bisa diputar semua orang yang buka link ini.</footer>
 </div>
 
 <!-- PLAYER -->
@@ -235,9 +235,34 @@
 </div>
 
 <audio id="audio" preload="metadata"></audio>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 const $ = s => document.querySelector(s);
+const SUPABASE_URL = 'https://yoldskldggecjncmbroa.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlvbGRza2xkZ2dlY2puY21icm91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDk3OTIsImV4cCI6MjExMTQ4NTc5Mn0.t1YQT08NwKJl3jFRIirVmUAAxgd4RlnxeV_w5UBkoWc';
+const BUCKET = 'mp3';
+let supabaseClient = null;
+try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e){ console.error('Supabase init gagal', e); }
+let cloudError = '';
+function storageNameOf(t){ return t.storageName || t.name; }
+function displayNameOf(storageName){ return storageName.replace(/^\d{8}-\d{6}-/, ''); }
+function sanitizeName(n){ return n.replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-').slice(0,120); }
+async function loadCloudTracks(){
+  if(!supabaseClient) { cloudError='Supabase belum terhubung'; render(); return; }
+  const { data, error } = await supabaseClient.storage.from(BUCKET).list('', { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+  if(error){ cloudError = 'Gagal memuat dari Supabase: ' + error.message; console.error(error); render(); showToast(cloudError); return; }
+  cloudError='';
+  tracks = (data||[]).filter(o=>o.name && !o.name.endsWith('/')).map(o=>{
+    const pub = supabaseClient.storage.from(BUCKET).getPublicUrl(o.name).data.publicUrl;
+    const name = displayNameOf(o.name);
+    return { id: 'cloud-'+o.name, storageName: o.name, name, size: (o.metadata && o.metadata.size) || 0, duration: null, url: pub, color: colorFor(name), addedAt: o.created_at ? new Date(o.created_at).getTime() : Date.now() };
+  });
+  render();
+  tracks.forEach(t=>loadDuration(t).then(()=>render()));
+  if(!currentId && tracks.length) setCurrent(tracks[0].id, false);
+}
+
 const audio = $('#audio');
 const fileInput = $('#fileInput');
 const dropZone = $('#dropZone');
@@ -277,10 +302,11 @@ function render(){
   $('#statSize').textContent = fmtSize(totalSize);
   $('#statDuration').textContent = fmtTime(totalDur);
   $('#storageText').textContent = tracks.length+' file • '+fmtSize(totalSize);
-  $('#storageBar').style.width = Math.min(100, (totalSize/(500*1024*1024))*100) + '%';
+  $('#storageBar').style.width = Math.min(100, (totalSize/(1024*1024*1024))*100) + '%';
+  if(cloudError){ $('#storageText').textContent = cloudError; }
   $('#queueInfo').textContent = tracks.length+' lagu dalam antrean';
   $('#clearBtn').style.display = tracks.length ? 'inline-flex' : 'none';
-  $('#listSub').textContent = tracks.length===0 ? 'Belum ada lagu. Upload dulu untuk mulai mendengarkan.' : (arr.length===tracks.length ? tracks.length+' lagu tersimpan di sesi ini.' : 'Menampilkan '+arr.length+' dari '+tracks.length+' lagu.');
+  $('#listSub').textContent = tracks.length===0 ? (cloudError || 'Belum ada lagu di cloud. Upload dulu untuk mulai mendengarkan.') : (arr.length===tracks.length ? tracks.length+' lagu tersimpan di cloud Supabase.' : 'Menampilkan '+arr.length+' dari '+tracks.length+' lagu.');
   emptyState.style.display = tracks.length===0 ? 'block' : 'none';
 
   trackList.innerHTML = arr.map(t=>{
@@ -332,18 +358,19 @@ async function loadDuration(track){
 async function addFiles(fileList){
   const files=[...fileList].filter(f=> /audio|mp3/i.test(f.type) || /\.mp3$/i.test(f.name));
   if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
-  let added=0, skipped=0;
+  if(!supabaseClient){ showToast('Supabase belum terhubung'); return; }
+  let added=0, failed=0;
   for(const file of files){
-    if(tracks.some(t=>t.name===file.name && t.size===file.size)){ skipped++; continue; }
-    const url=URL.createObjectURL(file);
-    const track={id: Date.now()+'-'+Math.random().toString(36).slice(2,7), file, name:file.name, size:file.size, duration:null, url, color:colorFor(file.name), addedAt:Date.now()+added};
-    tracks.push(track); added++;
-    loadDuration(track).then(()=>render());
+    const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + new Date().toTimeString().slice(0,8).replace(/:/g,'');
+    const storageName = stamp + '-' + sanitizeName(file.name);
+    showToast('Mengunggah ' + file.name + ' ke cloud...');
+    const { error } = await supabaseClient.storage.from(BUCKET).upload(storageName, file, { upsert: false, contentType: 'audio/mpeg' });
+    if(error){ failed++; console.error(error); showToast('Upload gagal: ' + error.message); continue; }
+    added++;
   }
-  render();
-  if(added) showToast(added+' lagu ditambahkan ke koleksi');
-  if(skipped) setTimeout(()=>showToast(skipped+' file dilewati karena sudah ada'),400);
-  if(added && !currentId){ const first=tracks[tracks.length-added]; if(first) setCurrent(first.id,false); }
+  await loadCloudTracks();
+  if(added) showToast(added+' lagu diunggah ke cloud — semua orang bisa memutarnya');
+  if(failed) setTimeout(()=>showToast(failed+' file gagal diunggah. Cek policy Supabase.'), 600);
 }
 
 function setCurrent(id, autoplay=true){
@@ -412,13 +439,17 @@ function playPrev(){
   const prev=order[(idx-1+order.length)%order.length] || order[0];
   if(prev) setCurrent(prev.id,true);
 }
-function deleteTrack(id){
+async function deleteTrack(id){
   const idx=tracks.findIndex(t=>t.id===id); if(idx<0) return;
   const wasCurrent = id===currentId;
-  URL.revokeObjectURL(tracks[idx].url);
+  const storageName = storageNameOf(tracks[idx]);
+  if(supabaseClient){
+    const { error } = await supabaseClient.storage.from(BUCKET).remove([storageName]);
+    if(error){ showToast('Hapus gagal: ' + error.message); return; }
+  }
   tracks.splice(idx,1);
   if(wasCurrent){ audio.pause(); audio.removeAttribute('src'); isPlaying=false; currentId= tracks[0]?.id || null; if(currentId){ const t=tracks.find(x=>x.id===currentId); audio.src=t.url; } }
-  render(); showToast('Lagu dihapus dari koleksi');
+  render(); showToast('Lagu dihapus dari cloud');
 }
 
 /* Events */
@@ -434,7 +465,7 @@ window.addEventListener('dragover', e=>e.preventDefault()); window.addEventListe
 $('#searchInput').addEventListener('input', render);
 $('#sortSelect').addEventListener('change', render);
 $('#playAllBtn').addEventListener('click', e=>{ e.stopPropagation(); if(!tracks.length){ showToast('Koleksi masih kosong — upload dulu'); return; } const first=getSortedFiltered()[0]||tracks[0]; setCurrent(first.id,true); });
-$('#clearBtn').addEventListener('click', ()=>{ tracks.forEach(t=>URL.revokeObjectURL(t.url)); tracks=[]; currentId=null; isPlaying=false; audio.pause(); audio.removeAttribute('src'); render(); showToast('Semua lagu dihapus'); });
+$('#clearBtn').addEventListener('click', async ()=>{ if(!confirm('Hapus SEMUA lagu dari cloud Supabase?')) return; if(supabaseClient && tracks.length){ const { error } = await supabaseClient.storage.from(BUCKET).remove(tracks.map(storageNameOf)); if(error){ showToast('Hapus semua gagal: '+error.message); return; } } tracks=[]; currentId=null; isPlaying=false; audio.pause(); audio.removeAttribute('src'); render(); showToast('Semua lagu dihapus dari cloud'); });
 
 trackList.addEventListener('click', e=>{
   const btn=e.target.closest('[data-action]'); if(!btn) return;
@@ -455,7 +486,7 @@ audio.addEventListener('play', ()=>{ isPlaying=true; updatePlayerUI(); render();
 audio.addEventListener('pause', ()=>{ isPlaying=false; updatePlayerUI(); });
 $('#seekRange').addEventListener('input', e=>{ if(audio.duration) audio.currentTime=(parseFloat(e.target.value)/100)*audio.duration; });
 
-render();
+loadCloudTracks();
 </script>
 </body>
 </html>
