@@ -219,6 +219,7 @@
     <div class="stat"><b id="statDuration">0:00</b><span>Total Durasi</span></div>
     <div class="stat"><b id="statStatus" style="font-size:18px;padding-top:6px">Siap Putar</b><span>Status Player</span></div>
   </div>
+  <div id="diagBox" style="margin:0 0 14px;padding:10px 12px;border:1px dashed #8888;border-radius:10px;font-size:13px;line-height:1.5;opacity:.95">Status: siap. Pilih lagu untuk mengunggah.</div>
 
   <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Upload file MP3">
     <div class="drop-icon">🎵</div>
@@ -466,6 +467,7 @@ function initials(name){ const clean=name.replace(/\.[^.]+$/,'').trim(); const p
 function fmtSize(b){ if(b<1024) return b+' B'; if(b<1024*1024) return (b/1024).toFixed(1)+' KB'; return (b/(1024*1024)).toFixed(2)+' MB'; }
 function fmtTime(s){ if(!isFinite(s)||s==null) return '–:––'; s=Math.max(0,Math.floor(s)); const h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60; if(h>0) return h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'); return m+':'+String(sec).padStart(2,'0'); }
 function showToast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._to); t._to=setTimeout(()=>t.classList.remove('show'),2600); }
+function diag(msg){ const el=document.getElementById('diagBox'); if(el) el.textContent='Status: '+msg; }
 function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function getSortedFiltered(){
@@ -544,16 +546,18 @@ async function loadDuration(track){
 async function addFiles(fileList){
   if(uploading){ showToast('Masih mengunggah — tunggu sampai selesai dulu ya'); return; }
   await loadCloudTracks();
-  if(!fileList || !fileList.length){ showToast('Tidak ada file yang terpilih — coba pilih file lagi'); return; }
+  if(!fileList || !fileList.length){ showToast('Tidak ada file yang terpilih — coba pilih file lagi'); diag('Pemilih kembali TANPA file (0 file sampai ke halaman). Ketuk lagunya sekali saja, jangan tekan Back.'); return; }
   const isAudio = f => { if(!f || !f.size) return false; const t=(f.type||'').toLowerCase(), n=(f.name||'').toLowerCase(); if(!t && !n) return true; if(/audio|mp3/.test(t)) return true; if(/\.(mp3|m4a|wav|ogg|flac|aac)$/.test(n)) return true; if(!/\.[a-z0-9]+$/.test(n)) return true; return !(/\.(jpg|jpeg|png|gif|webp|mp4|mov|webm|pdf|zip|apk)$/.test(n)); };
+  const zero=[...fileList].filter(f=>!f.size);
+  if(zero.length){ diag('File diterima tapi ukurannya 0 B — pemilih HP tidak bisa membaca file itu. Coba lagu lain, atau pindahkan lagunya ke folder Download dulu.'); }
   const files=[...fileList].filter(isAudio);
-  if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
+  if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); diag('File ditolak sebagai bukan audio: '+[...fileList].map(f=>(f.name||'tanpa-nama')+' ['+(f.type||'tanpa-tipe')+']').join(', ')); return; }
   // skip file yang namanya sudah ada di daftar (anti-dobel)
   const seen = new Set();
   const fresh = files.filter(f=>{
     const key = (f.name||'tanpa-nama.mp3').toLowerCase() + '|' + f.size;
     if(seen.has(key)) return false; seen.add(key);
-    if(tracks.some(t=> t.name.toLowerCase()===(f.name||'tanpa-nama.mp3').toLowerCase() && t.size===f.size)){ showToast('Lagu "'+f.name+'" sudah ada di daftar — dilewati'); return false; }
+    if(tracks.some(t=> t.name.toLowerCase()===(f.name||'tanpa-nama.mp3').toLowerCase() && t.size===f.size)){ showToast('Lagu "'+f.name+'" sudah ada di daftar — dilewati'); diag('Lagu "'+f.name+'" sudah ada di daftar — dilewati (anti-dobel).'); return false; }
     return true;
   });
   if(!fresh.length) return;
@@ -572,11 +576,11 @@ async function doUpload(files){
     const storageName = userPrefix() + stamp + '-' + sanitizeName(file.name || 'file-tanpa-nama.mp3');
     showToast('Mengunggah ' + file.name + ' ke cloud...');
     const { error } = await supabaseClient.storage.from(BUCKET).upload(storageName, file, { upsert: false, contentType: 'audio/mpeg' });
-    if(error){ failed++; console.error(error); showToast('Upload gagal: ' + error.message); continue; }
+    if(error){ failed++; console.error(error); showToast('Upload gagal: ' + error.message); diag('Gagal mengunggah "'+file.name+'": '+error.message); continue; }
     added++;
   }
   await loadCloudTracks();
-  if(added) showToast(added+' lagu diunggah ke direktori privat kamu');
+  if(added){ showToast(added+' lagu diunggah ke direktori privat kamu'); diag('Berhasil: '+added+' lagu tersimpan di cloud.'); }
   if(failed) setTimeout(()=>showToast(failed+' file gagal diunggah. Cek policy Supabase.'), 600);
 }
 
@@ -699,10 +703,10 @@ function renderVideos(){
 async function addVideoFiles(fileList){
   if(uploadingVideo){ showToast('Masih mengunggah video — tunggu sampai selesai dulu ya'); return; }
   await loadVideos();
-  if(!fileList || !fileList.length){ showToast('Tidak ada file video yang terpilih — coba pilih file lagi'); return; }
+  if(!fileList || !fileList.length){ showToast('Tidak ada file video yang terpilih — coba pilih file lagi'); diag('Pemilih video kembali TANPA file (0 file sampai ke halaman).'); return; }
   const isVideo = f => { if(!f || !f.size) return false; const t=(f.type||'').toLowerCase(), n=(f.name||'').toLowerCase(); if(!t && !n) return true; if(/video/.test(t)) return true; if(/\.(mp4|mov|webm|mkv|avi|m4v)$/.test(n)) return true; if(!/\.[a-z0-9]+$/.test(n)) return true; return !(/\.(jpg|jpeg|png|gif|webp|mp3|m4a|wav|pdf|zip|apk)$/.test(n)); };
   const files=[...fileList].filter(isVideo);
-  if(!files.length){ showToast('File tidak dikenali — pilih file video ya'); return; }
+  if(!files.length){ showToast('File tidak dikenali — pilih file video ya'); diag('File video ditolak sebagai bukan video: '+[...fileList].map(f=>(f.name||'tanpa-nama')+' ['+(f.type||'tanpa-tipe')+']').join(', ')); return; }
   const seen = new Set();
   const fresh = files.filter(f=>{
     const key = (f.name||'tanpa-nama.mp4').toLowerCase() + '|' + f.size;
@@ -722,11 +726,11 @@ async function addVideoFiles(fileList){
       const storageName = videoPrefix() + stamp + '-' + sanitizeName(file.name || 'video-tanpa-nama.mp4');
       showToast('Mengunggah video ' + file.name + '...');
       const { error } = await supabaseClient.storage.from(BUCKET).upload(storageName, file, { upsert: false, contentType: file.type || 'video/mp4' });
-      if(error){ failed++; console.error(error); showToast('Upload video gagal: ' + error.message); continue; }
+      if(error){ failed++; console.error(error); showToast('Upload video gagal: ' + error.message); diag('Gagal mengunggah video "'+file.name+'": '+error.message); continue; }
       added++;
     }
     await loadVideos();
-    if(added) showToast(added+' video diunggah ke direktori privat kamu');
+    if(added){ showToast(added+' video diunggah ke direktori privat kamu'); diag('Berhasil: '+added+' video tersimpan di cloud.'); }
     if(failed) setTimeout(()=>showToast(failed+' video gagal diunggah.'), 600);
   } finally { uploadingVideo=false; document.getElementById('pickVideoBtn').disabled=false; dz.style.pointerEvents=''; dz.style.opacity=''; }
 }
@@ -1060,10 +1064,10 @@ async function sendChat(){
 }
 
 /* Events */
-$('#pickBtn').addEventListener('click', e=>{ e.stopPropagation(); fileInput.click(); });
+$('#pickBtn').addEventListener('click', e=>{ e.stopPropagation(); diag('Pemilih file dibuka… ketuk lagunya sekali.'); fileInput.click(); });
 dropZone.addEventListener('click', ()=>fileInput.click());
 dropZone.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fileInput.click(); }});
-fileInput.addEventListener('change', ()=>{ addFiles(fileInput.files); fileInput.value=''; });
+fileInput.addEventListener('change', ()=>{ const fs=fileInput.files; if(fs&&fs.length) diag('File diterima: '+[...fs].map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih kembali TANPA file — change jalan tapi 0 file.'); addFiles(fs); fileInput.value=''; });
 ['dragenter','dragover'].forEach(ev=>dropZone.addEventListener(ev, e=>{ e.preventDefault(); dropZone.classList.add('drag'); }));
 ['dragleave','drop'].forEach(ev=>dropZone.addEventListener(ev, e=>{ e.preventDefault(); dropZone.classList.remove('drag'); }));
 dropZone.addEventListener('drop', e=> addFiles(e.dataTransfer.files));
@@ -1102,7 +1106,7 @@ supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()){ loa
 refreshAuthUI().then(logged=>{ if(logged){ loadCloudTracks(); loadVideos(); } else render(); });
 document.getElementById('pickVideoBtn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('videoInput').click(); });
 document.getElementById('videoDropZone').addEventListener('click', ()=>document.getElementById('videoInput').click());
-document.getElementById('videoInput').addEventListener('change', e=>{ addVideoFiles(e.target.files); e.target.value=''; });
+document.getElementById('videoInput').addEventListener('change', e=>{ const fs=e.target.files; if(fs&&fs.length) diag('Video diterima: '+[...fs].map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih video kembali TANPA file.'); addVideoFiles(fs); e.target.value=''; });
 document.getElementById('videoDropZone').addEventListener('drop', e=>{ e.preventDefault(); addVideoFiles(e.dataTransfer.files); });
 ['dragenter','dragover'].forEach(ev=>document.getElementById('videoDropZone').addEventListener(ev, e=>{ e.preventDefault(); document.getElementById('videoDropZone').classList.add('drag'); }));
 ['dragleave','drop'].forEach(ev=>document.getElementById('videoDropZone').addEventListener(ev, e=>{ e.preventDefault(); document.getElementById('videoDropZone').classList.remove('drag'); }));
