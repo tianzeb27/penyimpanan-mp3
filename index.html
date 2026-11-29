@@ -214,6 +214,28 @@
     <p>Tekan tombol “Pilih File MP3” di atas, pilih lagu favoritmu, lalu tekan tombol play. Semua lagu akan muncul di sini lengkap dengan ukuran dan durasinya.</p>
   </div>
 
+
+  <div class="section-head" style="margin-top:26px">
+    <div><h2>Video</h2><p id="videoSub">Belum ada video. Upload video apa saja — MP4, MOV, WebM.</p></div>
+  </div>
+  <div class="drop" id="videoDropZone" role="button" tabindex="0" aria-label="Upload file video">
+    <div class="drop-icon">🎬</div>
+    <h2>Tarik &amp; letakkan file video di sini</h2>
+    <p>atau klik untuk memilih video dari perangkat kamu<br>Bisa pilih banyak file sekaligus • Bebas video apa saja</p>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-accent" id="pickVideoBtn" type="button">＋ Pilih File Video</button>
+    </div>
+    <div class="hint">Video tersimpan di direktori privat akun kamu di cloud Supabase — hanya kamu yang bisa melihatnya.</div>
+    <input type="file" id="videoInput" accept="video/*,.mp4,.mov,.webm,.mkv,.avi" multiple hidden>
+  </div>
+  <video id="videoPlayer" controls crossorigin="anonymous" style="width:100%;border-radius:16px;display:none;background:#000;margin-top:14px" preload="metadata"></video>
+  <div class="list" id="videoList" style="margin-top:14px"></div>
+  <div class="empty" id="videoEmptyState">
+    <div class="big">🎬</div>
+    <h3>Belum ada video</h3>
+    <p>Tekan tombol “Pilih File Video” di atas, pilih videomu, lalu tekan play. Video tersimpan privat di akunmu.</p>
+  </div>
+
   <div class="tips">
     <div class="tip"><b>⏭️ Antrean otomatis</b><p>Lagu selesai? Lagu berikutnya di daftar akan diputar otomatis. Aktifkan mode Acak kalau mau urutan kejutan.</p></div>
     <div class="tip"><b>⬇️ Unduh lagi</b><p>Setiap lagu punya tombol unduh. Cocok untuk memindahkan file ke perangkat lain atau backup.</p></div>
@@ -297,12 +319,7 @@ async function authSignup(){
   msg.textContent=''; await afterLogin();
 }
 async function afterLogin(){
-  if(await refreshAuthUI()){ tracks=[]; currentId=null; await document.getElementById('loginBtn').addEventListener('click', authLogin);
-document.getElementById('signupBtn').addEventListener('click', authSignup);
-document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
-document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
-supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()) loadCloudTracks(); });
-refreshAuthUI().then(logged=>{ if(logged) loadCloudTracks(); else render(); }); showToast('Selamat datang, '+currentUser.email); }
+  if(await refreshAuthUI()){ tracks=[]; currentId=null; await loadCloudTracks(); await loadVideos(); showToast('Selamat datang, '+currentUser.email); }
 }
 function storageNameOf(t){ return t.storageName || t.name; }
 function displayNameOf(storageName){ return storageName.replace(/^\d{8}-\d{6}-/, ''); }
@@ -314,7 +331,7 @@ async function loadCloudTracks(){
   const { data, error } = await supabaseClient.storage.from(BUCKET).list(prefix, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
   if(error){ cloudError = 'Gagal memuat dari Supabase: ' + error.message; console.error(error); render(); showToast(cloudError); return; }
   cloudError='';
-  const files = (data||[]).filter(o=>o.name && !o.name.endsWith('/'));
+  const files = (data||[]).filter(o=>o.name && !o.name.endsWith('/') && !o.name.includes('/'));
   tracks = [];
   for(const o of files){
     const full = prefix + o.name;
@@ -422,6 +439,7 @@ async function loadDuration(track){
 
 async function addFiles(fileList){
   if(uploading){ showToast('Masih mengunggah — tunggu sampai selesai dulu ya'); return; }
+  await loadCloudTracks();
   const files=[...fileList].filter(f=> /audio|mp3/i.test(f.type) || /\.mp3$/i.test(f.name));
   if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
   // skip file yang namanya sudah ada di daftar (anti-dobel)
@@ -435,7 +453,8 @@ async function addFiles(fileList){
   if(!fresh.length) return;
   uploading = true;
   document.getElementById('pickBtn').disabled = true;
-  try { await doUpload(fresh); } finally { uploading = false; document.getElementById('pickBtn').disabled = false; }
+  dropZone.style.pointerEvents = 'none'; dropZone.style.opacity = '0.6';
+  try { await doUpload(fresh); } finally { uploading = false; document.getElementById('pickBtn').disabled = false; dropZone.style.pointerEvents = ''; dropZone.style.opacity = ''; }
   return;
 }
 async function doUpload(files){
@@ -450,12 +469,7 @@ async function doUpload(files){
     if(error){ failed++; console.error(error); showToast('Upload gagal: ' + error.message); continue; }
     added++;
   }
-  await document.getElementById('loginBtn').addEventListener('click', authLogin);
-document.getElementById('signupBtn').addEventListener('click', authSignup);
-document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
-document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
-supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()) loadCloudTracks(); });
-refreshAuthUI().then(logged=>{ if(logged) loadCloudTracks(); else render(); });
+  await loadCloudTracks();
   if(added) showToast(added+' lagu diunggah ke direktori privat kamu');
   if(failed) setTimeout(()=>showToast(failed+' file gagal diunggah. Cek policy Supabase.'), 600);
 }
@@ -468,14 +482,11 @@ function setCurrent(id, autoplay=true){
 }
 
 function ensureVisualizer(){
+  // Visualizer sengaja TIDAK memakai createMediaElementSource: itu membisukan
+  // audio lintas-domain di browser. Bar digambar animasi saja, suara tetap jalan.
   if(audioCtx) return;
-  try{
-    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    analyser=audioCtx.createAnalyser(); analyser.fftSize=128;
-    sourceNode=audioCtx.createMediaElementSource(audio);
-    sourceNode.connect(analyser); analyser.connect(audioCtx.destination);
-    drawViz();
-  }catch(e){ /* visualizer optional */ }
+  audioCtx = true;
+  drawViz();
 }
 function drawViz(){
   const canvas=$('#viz'); const ctx=canvas.getContext('2d');
@@ -483,7 +494,8 @@ function drawViz(){
   function frame(){
     requestAnimationFrame(frame);
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    if(analyser && isPlaying){ analyser.getByteFrequencyData(data); } else { data.fill(8); }
+    if(analyser && isPlaying){ analyser.getByteFrequencyData(data); }
+    else { const t=Date.now()/300; for(let i=0;i<data.length;i++) data[i]= isPlaying ? 60+Math.abs(Math.sin(t+i*0.7))*160 : 10; }
     const bars=36, w=canvas.width/bars;
     for(let i=0;i<bars;i++){
       const v=(data[Math.floor(i*data.length/bars)]||8)/255;
@@ -539,6 +551,77 @@ async function deleteTrack(id){
   render(); showToast('Lagu dihapus dari cloud');
 }
 
+
+/* ---- VIDEO ---- */
+let videos = [];
+let uploadingVideo = false;
+function videoPrefix(){ return currentUser ? currentUser.id + '/video/' : ''; }
+async function loadVideos(){
+  if(!supabaseClient || !currentUser){ videos=[]; renderVideos(); return; }
+  const { data, error } = await supabaseClient.storage.from(BUCKET).list(videoPrefix(), { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+  if(error){ console.error(error); renderVideos(); return; }
+  const files = (data||[]).filter(o=>o.name && !o.name.endsWith('/'));
+  videos = [];
+  for(const o of files){
+    const full = videoPrefix() + o.name;
+    const { data: signed } = await supabaseClient.storage.from(BUCKET).createSignedUrl(full, 3600);
+    const url = signed ? signed.signedUrl : supabaseClient.storage.from(BUCKET).getPublicUrl(full).data.publicUrl;
+    const name = displayNameOf(o.name);
+    videos.push({ storageName: full, name, size: (o.metadata && o.metadata.size) || 0, url, addedAt: o.created_at ? new Date(o.created_at).getTime() : Date.now() });
+  }
+  renderVideos();
+}
+function renderVideos(){
+  const box = document.getElementById('videoList');
+  const empty = document.getElementById('videoEmptyState');
+  document.getElementById('videoSub').textContent = videos.length===0 ? 'Belum ada video. Upload video apa saja — MP4, MOV, WebM.' : videos.length+' video tersimpan privat di akunmu.';
+  empty.style.display = videos.length===0 ? 'block' : 'none';
+  box.innerHTML = videos.map(v=>`<article class="track">
+      <div class="cover" style="background:#2563eb">▶</div>
+      <div class="meta">
+        <strong title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</strong>
+        <span class="mono">${fmtSize(v.size)} • Video</span>
+      </div>
+      <div class="actions">
+        <button class="icon-btn play" data-vplay="${escapeHtml(v.storageName)}" aria-label="Putar video">▶</button>
+        <a class="icon-btn" href="${v.url}" download="${escapeHtml(v.name)}" aria-label="Unduh video" title="Unduh">⬇</a>
+        <button class="icon-btn danger" data-vdel="${escapeHtml(v.storageName)}" aria-label="Hapus video" title="Hapus">🗑</button>
+      </div>
+    </article>`).join('');
+}
+async function addVideoFiles(fileList){
+  if(uploadingVideo){ showToast('Masih mengunggah video — tunggu sampai selesai dulu ya'); return; }
+  await loadVideos();
+  const files=[...fileList].filter(f=> /video/i.test(f.type) || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name));
+  if(!files.length){ showToast('File tidak dikenali — pilih file video ya'); return; }
+  const seen = new Set();
+  const fresh = files.filter(f=>{
+    const key = f.name.toLowerCase() + '|' + f.size;
+    if(seen.has(key)) return false; seen.add(key);
+    if(videos.some(v=> v.name.toLowerCase()===f.name.toLowerCase() && v.size===f.size)){ showToast('Video "'+f.name+'" sudah ada — dilewati'); return false; }
+    return true;
+  });
+  if(!fresh.length) return;
+  if(!currentUser){ showToast('Masuk dulu untuk upload'); return; }
+  uploadingVideo = true;
+  document.getElementById('pickVideoBtn').disabled = true;
+  const dz = document.getElementById('videoDropZone'); dz.style.pointerEvents='none'; dz.style.opacity='0.6';
+  try{
+    let added=0, failed=0;
+    for(const file of fresh){
+      const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + new Date().toTimeString().slice(0,8).replace(/:/g,'');
+      const storageName = videoPrefix() + stamp + '-' + sanitizeName(file.name);
+      showToast('Mengunggah video ' + file.name + '...');
+      const { error } = await supabaseClient.storage.from(BUCKET).upload(storageName, file, { upsert: false, contentType: file.type || 'video/mp4' });
+      if(error){ failed++; console.error(error); showToast('Upload video gagal: ' + error.message); continue; }
+      added++;
+    }
+    await loadVideos();
+    if(added) showToast(added+' video diunggah ke direktori privat kamu');
+    if(failed) setTimeout(()=>showToast(failed+' video gagal diunggah.'), 600);
+  } finally { uploadingVideo=false; document.getElementById('pickVideoBtn').disabled=false; dz.style.pointerEvents=''; dz.style.opacity=''; }
+}
+
 /* Events */
 $('#pickBtn').addEventListener('click', e=>{ e.stopPropagation(); fileInput.click(); });
 dropZone.addEventListener('click', ()=>fileInput.click());
@@ -577,8 +660,19 @@ document.getElementById('loginBtn').addEventListener('click', authLogin);
 document.getElementById('signupBtn').addEventListener('click', authSignup);
 document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
 document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
-supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()) loadCloudTracks(); });
-refreshAuthUI().then(logged=>{ if(logged) loadCloudTracks(); else render(); });
+supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()){ loadCloudTracks(); loadVideos(); } });
+refreshAuthUI().then(logged=>{ if(logged){ loadCloudTracks(); loadVideos(); } else render(); });
+document.getElementById('pickVideoBtn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('videoInput').click(); });
+document.getElementById('videoDropZone').addEventListener('click', ()=>document.getElementById('videoInput').click());
+document.getElementById('videoInput').addEventListener('change', e=>{ addVideoFiles(e.target.files); e.target.value=''; });
+document.getElementById('videoDropZone').addEventListener('drop', e=>{ e.preventDefault(); addVideoFiles(e.dataTransfer.files); });
+['dragenter','dragover'].forEach(ev=>document.getElementById('videoDropZone').addEventListener(ev, e=>{ e.preventDefault(); document.getElementById('videoDropZone').classList.add('drag'); }));
+['dragleave','drop'].forEach(ev=>document.getElementById('videoDropZone').addEventListener(ev, e=>{ e.preventDefault(); document.getElementById('videoDropZone').classList.remove('drag'); }));
+document.getElementById('videoList').addEventListener('click', async e=>{
+  const playBtn=e.target.closest('[data-vplay]'); const delBtn=e.target.closest('[data-vdel]');
+  if(playBtn){ const v=videos.find(x=>x.storageName===playBtn.dataset.vplay); if(v){ const vp=document.getElementById('videoPlayer'); vp.src=v.url; vp.style.display='block'; vp.scrollIntoView({behavior:'smooth', block:'center'}); vp.play().catch(()=>showToast('Tidak bisa memutar video ini')); } }
+  if(delBtn){ const name=delBtn.dataset.vdel; const { error } = await supabaseClient.storage.from(BUCKET).remove([name]); if(error){ showToast('Hapus video gagal: '+error.message); return; } await loadVideos(); showToast('Video dihapus'); }
+});
 </script>
 </body>
 </html>
