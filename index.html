@@ -251,7 +251,7 @@
   </div>
 </div>
 
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -262,6 +262,7 @@ const BUCKET = 'mp3';
 let supabaseClient = null;
 try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e){ console.error('Supabase init gagal', e); }
 let cloudError = '';
+let uploading = false;
 let currentUser = null;
 function userPrefix(){ return currentUser ? currentUser.id + '/' : ''; }
 async function refreshAuthUI(){
@@ -412,7 +413,7 @@ function updatePlayerUI(){
 
 async function loadDuration(track){
   return new Promise(resolve=>{
-    const a=document.createElement('audio'); a.preload='metadata'; a.src=track.url;
+    const a=document.createElement('audio'); a.preload='metadata'; a.crossOrigin='anonymous'; a.src=track.url;
     a.onloadedmetadata=()=>{ track.duration=a.duration; resolve(); };
     a.onerror=()=>resolve();
     setTimeout(resolve,2500);
@@ -420,8 +421,24 @@ async function loadDuration(track){
 }
 
 async function addFiles(fileList){
+  if(uploading){ showToast('Masih mengunggah — tunggu sampai selesai dulu ya'); return; }
   const files=[...fileList].filter(f=> /audio|mp3/i.test(f.type) || /\.mp3$/i.test(f.name));
   if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
+  // skip file yang namanya sudah ada di daftar (anti-dobel)
+  const seen = new Set();
+  const fresh = files.filter(f=>{
+    const key = f.name.toLowerCase() + '|' + f.size;
+    if(seen.has(key)) return false; seen.add(key);
+    if(tracks.some(t=> t.name.toLowerCase()===f.name.toLowerCase() && t.size===f.size)){ showToast('Lagu "'+f.name+'" sudah ada di daftar — dilewati'); return false; }
+    return true;
+  });
+  if(!fresh.length) return;
+  uploading = true;
+  document.getElementById('pickBtn').disabled = true;
+  try { await doUpload(fresh); } finally { uploading = false; document.getElementById('pickBtn').disabled = false; }
+  return;
+}
+async function doUpload(files){
   if(!supabaseClient){ showToast('Supabase belum terhubung'); return; }
   if(!currentUser){ showToast('Masuk dulu untuk upload'); return; }
   let added=0, failed=0;
