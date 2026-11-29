@@ -154,6 +154,7 @@
   .msg span{display:block;font-size:11px;opacity:.7;margin-top:3px}
   .chat-input{display:flex;gap:8px;margin-top:10px}
   .chat-input input{flex:1;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:14px;color:var(--text);outline:none}
+  .unread-badge{background:#e11d48;color:#fff;border-radius:999px;min-width:22px;height:22px;line-height:22px;font-size:12px;font-weight:800;padding:0 6px;display:inline-block;text-align:center;flex:0 0 auto}
   .field{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:15px;color:var(--text);margin:6px 0 10px}
   @media(max-width:700px){
     .stats{grid-template-columns:1fr 1fr;margin:14px 0 12px;gap:8px}
@@ -208,7 +209,7 @@
   <div class="tabs" id="tabBar">
     <button class="tab-btn active" data-tab="koleksi" type="button">🎵 Koleksi</button>
     <button class="tab-btn" data-tab="feed" type="button">📰 Feed</button>
-    <button class="tab-btn" data-tab="teman" type="button">👥 Teman &amp; Chat</button>
+    <button class="tab-btn" data-tab="teman" type="button">👥 Teman &amp; Chat <span id="unreadTabBadge" style="display:none;background:#e11d48;color:#fff;border-radius:999px;min-width:20px;height:20px;line-height:20px;font-size:12px;padding:0 6px;display:inline-block;text-align:center;vertical-align:middle">0</span></button>
     <button class="tab-btn" data-tab="profil" type="button">👤 Profil</button>
   </div>
   <div id="tabKoleksi">
@@ -989,9 +990,18 @@ async function loadFriends(){
   });
   if(!(inc||[]).length && !(out||[]).length) reqBox.innerHTML = '<div class="empty"><p>Tidak ada permintaan pertemanan.</p></div>';
   friendsCache = (acc||[]).map(r=> r.from_id===currentUser.id ? r.to_id : r.from_id);
+  let unreadByFriend = {};
+  try{
+    const { data: unread, error: uErr } = await supabaseClient.from('messages').select('sender_id').eq('recipient_id', currentUser.id).eq('is_read', false);
+    if(!uErr && unread){ unread.forEach(m=>{ unreadByFriend[m.sender_id]=(unreadByFriend[m.sender_id]||0)+1; }); }
+  }catch(e){}
+  const totalUnread = Object.values(unreadByFriend).reduce((a,b)=>a+b,0);
+  const tabBadge = document.getElementById('unreadTabBadge');
+  if(tabBadge){ tabBadge.style.display = totalUnread ? 'inline-block' : 'none'; tabBadge.textContent = totalUnread; }
   listBox.innerHTML = friendsCache.length ? friendsCache.map(fid=>{
     const pr = profOf(fid);
-    return `<div class="friend-row">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)} ${isOnline(pr.last_seen_at)?'<span class="dot-online" title="Sedang aktif"></span>':'<span class="dot-offline" title="Tidak aktif"></span>'}</b><span>${escapeHtml(pr.email||'')} • ${isOnline(pr.last_seen_at)?'Aktif sekarang':'Tidak aktif'}</span></div><button class="btn btn-accent" data-chat="${fid}" type="button" style="min-height:36px;padding:0 14px">💬 Chat</button></div>`;
+    const n = unreadByFriend[fid] || 0;
+    return `<div class="friend-row">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)} ${isOnline(pr.last_seen_at)?'<span class="dot-online" title="Sedang aktif"></span>':'<span class="dot-offline" title="Tidak aktif"></span>'}</b><span>${escapeHtml(pr.email||'')} • ${isOnline(pr.last_seen_at)?'Aktif sekarang':'Tidak aktif'}</span></div>${n?`<span class="unread-badge" title="${n} pesan belum dibaca">${n}</span>`:''}<button class="btn btn-accent" data-chat="${fid}" type="button" style="min-height:36px;padding:0 14px">💬 Chat</button></div>`;
   }).join('') : '<div class="empty"><p>Belum ada teman. Cari teman lewat email di atas.</p></div>';
 }
 async function searchFriend(){
@@ -1027,10 +1037,14 @@ async function openChat(fid){
   document.getElementById('chatBox').scrollIntoView({behavior:'smooth', block:'center'});
 }
 function closeChat(){ openChatWith=null; if(chatPollTimer){ clearInterval(chatPollTimer); chatPollTimer=null; } document.getElementById('chatBox').style.display='none'; }
+async function markChatRead(fid){
+  try{ await supabaseClient.from('messages').update({ is_read: true }).eq('sender_id', fid).eq('recipient_id', currentUser.id).eq('is_read', false); }catch(e){}
+}
 async function loadChatMessages(){
   if(!openChatWith) return;
   const { data, error } = await supabaseClient.from('messages').select('*').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${openChatWith}),and(sender_id.eq.${openChatWith},recipient_id.eq.${currentUser.id})`).order('created_at',{ascending:true}).limit(100);
   if(error){ console.error(error); return; }
+  markChatRead(openChatWith).then(()=>loadFriends());
   const box = document.getElementById('chatMsgs');
   box.innerHTML = (data||[]).map(m=>`<div class="msg ${m.sender_id===currentUser.id?'me':'them'}">${escapeHtml(m.body||'')}<span>${timeAgo(m.created_at)}</span></div>`).join('') || '<p style="color:var(--muted);font-size:13px">Belum ada pesan. Sapa temanmu!</p>';
   box.scrollTop = box.scrollHeight;
