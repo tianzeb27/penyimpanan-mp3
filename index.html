@@ -111,6 +111,50 @@
   .tip b{font-size:14px}
   .tip p{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 0}
   footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 0 10px;line-height:1.6}
+  /* ---- Sosial v4: tab, feed, profil, teman/chat ---- */
+  .tabs{display:flex;gap:8px;margin:18px 0 4px;flex-wrap:wrap}
+  .tab-btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;min-height:44px}
+  .tab-btn.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .tab-btn .dot-online{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-left:4px;vertical-align:middle}
+  .feed-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}
+  .feed-head{display:flex;align-items:center;gap:10px}
+  .avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;flex:0 0 44px;overflow:hidden;font-size:16px}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .avatar.small{width:32px;height:32px;flex-basis:32px;font-size:12px}
+  .feed-head .who{flex:1;min-width:0}
+  .feed-head .who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .feed-head .who span{font-size:12px;color:var(--muted)}
+  .dot-online{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2);vertical-align:middle;margin-left:4px}
+  .dot-offline{display:inline-block;width:9px;height:9px;border-radius:50%;background:#b9b2a8;vertical-align:middle;margin-left:4px}
+  .feed-media{margin-top:12px}
+  .feed-media audio{width:100%}
+  .feed-media video{width:100%;border-radius:12px;background:#000}
+  .feed-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .feed-actions button{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;color:var(--text);min-height:38px}
+  .feed-actions button.liked{background:#ffe8e3;border-color:#ffc9bc;color:#c81e02}
+  .comment{border-top:1px solid var(--line);padding:8px 0 0;margin-top:10px;font-size:14px;line-height:1.5}
+  .comment b{font-size:13px}
+  .comment span{color:var(--muted);font-size:12px;margin-left:6px}
+  .comment-input{display:flex;gap:8px;margin-top:10px}
+  .comment-input input{flex:1;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:14px;color:var(--text);outline:none}
+  .profile-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:14px;text-align:center}
+  .profile-card .avatar{width:96px;height:96px;flex-basis:96px;font-size:32px;margin:0 auto 10px}
+  .profile-stats{display:flex;justify-content:center;gap:28px;margin:14px 0}
+  .profile-stats b{font-size:20px;display:block}
+  .profile-stats span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .friend-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+  .friend-row .who{flex:1;min-width:0}
+  .friend-row .who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .friend-row .who span{font-size:12px;color:var(--muted)}
+  .chat-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:12px}
+  .chat-msgs{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+  .msg{max-width:80%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45}
+  .msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+  .msg.them{align-self:flex-start;background:var(--surface2);border:1px solid var(--line);border-bottom-left-radius:4px}
+  .msg span{display:block;font-size:11px;opacity:.7;margin-top:3px}
+  .chat-input{display:flex;gap:8px;margin-top:10px}
+  .chat-input input{flex:1;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:14px;color:var(--text);outline:none}
+  .field{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:15px;color:var(--text);margin:6px 0 10px}
   @media(max-width:700px){
     .stats{grid-template-columns:1fr 1fr;margin:14px 0 12px;gap:8px}
     .stat{padding:12px}.stat b{font-size:21px}
@@ -161,6 +205,13 @@
     <p id="authMsg" style="color:var(--muted);font-size:13px;line-height:1.5;margin:12px 0 0"></p>
   </div>
   <div id="appBox" style="display:none">
+  <div class="tabs" id="tabBar">
+    <button class="tab-btn active" data-tab="koleksi" type="button">🎵 Koleksi</button>
+    <button class="tab-btn" data-tab="feed" type="button">📰 Feed</button>
+    <button class="tab-btn" data-tab="teman" type="button">👥 Teman &amp; Chat</button>
+    <button class="tab-btn" data-tab="profil" type="button">👤 Profil</button>
+  </div>
+  <div id="tabKoleksi">
   <div class="stats">
     <div class="stat accent"><b id="statCount">0</b><span>Total Lagu</span></div>
     <div class="stat"><b id="statSize">0 MB</b><span>Total Ukuran</span></div>
@@ -241,6 +292,57 @@
     <div class="tip"><b>⬇️ Unduh lagi</b><p>Setiap lagu punya tombol unduh. Cocok untuk memindahkan file ke perangkat lain atau backup.</p></div>
     <div class="tip"><b>🔎 Cari cepat</b><p>Ketik judul di kolom pencarian — daftar langsung tersaring tanpa perlu reload halaman.</p></div>
   </div>
+  </div>
+
+  <div id="tabFeed" style="display:none">
+    <div class="section-head" style="margin-top:10px"><div><h2>Feed</h2><p>Lagu &amp; video yang dibagikan teman ke Feed. Like &amp; komen di sini.</p></div></div>
+    <div id="feedList"></div>
+    <div class="empty" id="feedEmpty" style="display:none"><div class="big">📰</div><h3>Feed masih kosong</h3><p>Bagikan lagu atau videomu dari tab Koleksi dengan tombol ↗, atau tunggu teman membagikan lagunya.</p></div>
+  </div>
+
+  <div id="tabTeman" style="display:none">
+    <div class="section-head" style="margin-top:10px"><div><h2>Teman &amp; Chat</h2><p>Cari teman lewat email, kirim permintaan, lalu chat seperti di FB. Titik hijau = sedang aktif.</p></div></div>
+    <div class="profile-card" style="text-align:left">
+      <b style="font-size:15px">Cari teman</b>
+      <input class="field" id="friendSearchEmail" type="email" placeholder="email teman, contoh: teman@email.com">
+      <button class="btn btn-accent" id="friendSearchBtn" type="button">🔍 Cari</button>
+      <div id="friendSearchResult" style="margin-top:10px"></div>
+    </div>
+    <div class="section-head" style="margin-top:18px"><div><h2 style="font-size:18px">Permintaan Pertemanan</h2><p>Yang masuk &amp; yang kamu kirim.</p></div></div>
+    <div id="friendRequests"></div>
+    <div class="section-head" style="margin-top:18px"><div><h2 style="font-size:18px">Daftar Teman</h2><p>Ketuk 💬 untuk chat.</p></div></div>
+    <div id="friendList"></div>
+    <div class="chat-box" id="chatBox" style="display:none">
+      <div style="display:flex;align-items:center;gap:10px"><b id="chatTitle" style="flex:1">Chat</b><button class="btn btn-ghost" id="chatCloseBtn" type="button" style="min-height:36px;padding:0 14px">Tutup</button></div>
+      <div class="chat-msgs" id="chatMsgs"></div>
+      <div class="chat-input"><input id="chatInput" placeholder="Tulis pesan..." maxlength="500"><button class="btn btn-accent" id="chatSendBtn" type="button">Kirim</button></div>
+    </div>
+  </div>
+
+  <div id="tabProfil" style="display:none">
+    <div class="profile-card">
+      <div class="avatar" id="myAvatar">?</div>
+      <h2 id="myDisplayName" style="margin:4px 0 2px;font-size:22px">—</h2>
+      <p id="myEmailLine" style="color:var(--muted);margin:0;font-size:14px">—</p>
+      <div class="profile-stats">
+        <div><b id="countFollowers">0</b><span>Followers</span></div>
+        <div><b id="countFollowing">0</b><span>Following</span></div>
+        <div><b id="countMyPosts">0</b><span>Postingan</span></div>
+      </div>
+      <div style="max-width:340px;margin:0 auto;text-align:left">
+        <label style="font-size:13px;font-weight:700">Nama tampilan</label>
+        <input class="field" id="profileNameInput" maxlength="40" placeholder="Namamu di Feed">
+        <button class="btn btn-accent" id="profileSaveBtn" type="button" style="width:100%">Simpan Nama</button>
+        <div style="height:10px"></div>
+        <label style="font-size:13px;font-weight:700">Foto profil</label>
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-ghost" id="avatarPickBtn" type="button" style="flex:1">📷 Pilih Foto Profil</button></div>
+        <input type="file" id="avatarInput" accept="image/*,.jpg,.jpeg,.png,.webp" hidden>
+        <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:10px 0 0">Foto profil tampil di Feed, daftar teman &amp; chat. Followers = yang mengikuti kamu, Following = yang kamu ikuti.</p>
+      </div>
+    </div>
+    <div class="section-head" style="margin-top:18px"><div><h2 style="font-size:18px">Postingan Saya di Feed</h2><p>Hapus dari Feed kalau tidak mau dibagikan lagi.</p></div></div>
+    <div id="myPostsList"></div>
+  </div>
 
   </div>
   <footer>Dibuat untuk Tian Zeb • File tersimpan privat di direktori akun masing-masing di Supabase.</footer>
@@ -319,7 +421,7 @@ async function authSignup(){
   msg.textContent=''; await afterLogin();
 }
 async function afterLogin(){
-  if(await refreshAuthUI()){ tracks=[]; currentId=null; await loadCloudTracks(); await loadVideos(); showToast('Selamat datang, '+currentUser.email); }
+  if(await refreshAuthUI()){ tracks=[]; currentId=null; await loadCloudTracks(); await loadVideos(); await ensureProfile(); startHeartbeat(); loadFeed(); loadFriends(); renderProfile(); showToast('Selamat datang, '+currentUser.email); }
 }
 function storageNameOf(t){ return t.storageName || t.name; }
 function displayNameOf(storageName){ return storageName.replace(/^\d{8}-\d{6}-/, ''); }
@@ -401,6 +503,7 @@ function render(){
       </div>
       <div class="actions">
         <button class="icon-btn play" data-action="play" data-id="${t.id}" aria-label="Putar ${escapeHtml(t.name)}">${playing && isPlaying ? '⏸' : '▶'}</button>
+        <button class="icon-btn" data-action="share" data-id="${t.id}" aria-label="Bagikan ke Feed" title="Bagikan ke Feed">↗</button>
         <a class="icon-btn" href="${t.url}" download="${escapeHtml(t.name)}" aria-label="Unduh ${escapeHtml(t.name)}" title="Unduh">⬇</a>
         <button class="icon-btn danger" data-action="delete" data-id="${t.id}" aria-label="Hapus ${escapeHtml(t.name)}" title="Hapus">🗑</button>
       </div>
@@ -585,6 +688,7 @@ function renderVideos(){
       </div>
       <div class="actions">
         <button class="icon-btn play" data-vplay="${escapeHtml(v.storageName)}" aria-label="Putar video">▶</button>
+        <button class="icon-btn" data-vshare="${escapeHtml(v.storageName)}" aria-label="Bagikan video ke Feed" title="Bagikan ke Feed">↗</button>
         <a class="icon-btn" href="${v.url}" download="${escapeHtml(v.name)}" aria-label="Unduh video" title="Unduh">⬇</a>
         <button class="icon-btn danger" data-vdel="${escapeHtml(v.storageName)}" aria-label="Hapus video" title="Hapus">🗑</button>
       </div>
@@ -624,6 +728,321 @@ async function addVideoFiles(fileList){
   } finally { uploadingVideo=false; document.getElementById('pickVideoBtn').disabled=false; dz.style.pointerEvents=''; dz.style.opacity=''; }
 }
 
+
+/* ---- SOSIAL v4: profil, follow, feed, like, komen, teman, chat, status aktif ---- */
+let socialReady = true;
+let myProfile = null;
+let heartbeatTimer = null;
+let chatPollTimer = null;
+let openChatWith = null;
+let feedPosts = [];
+let profilesById = {};
+let myLikes = new Set();
+let myFollowing = new Set();
+let feedLikesByPost = {};
+let feedCommentsByPost = {};
+let friendsCache = [];
+
+function isOnline(lastSeen){ if(!lastSeen) return false; return (Date.now() - new Date(lastSeen).getTime()) < 90000; }
+function timeAgo(ts){ if(!ts) return ''; const s=Math.floor((Date.now()-new Date(ts).getTime())/1000); if(s<60) return 'baru saja'; if(s<3600) return Math.floor(s/60)+' mnt lalu'; if(s<86400) return Math.floor(s/3600)+' jam lalu'; return Math.floor(s/86400)+' hari lalu'; }
+function avatarHtml(prof, cls){
+  const name = (prof && (prof.display_name || prof.email || '?')) || '?';
+  const init = name.trim().slice(0,2).toUpperCase();
+  const img = prof && prof.avatar_url ? `<img src="${prof.avatar_url}" alt="">` : escapeHtml(init);
+  return `<div class="avatar ${cls||''}">${img}</div>`;
+}
+function sqlMissingMsg(err){ return err && (err.code==='42P01' || /does not exist|relation .* does not exist/i.test(err.message||'')); }
+function feedSqlHintHTML(){
+  return `<div class="empty"><div class="big">🛠️</div><h3>Fitur sosial belum aktif</h3><p>Tabel sosial (posts, likes, comments, follows, friend_requests, messages, profiles) belum ada di Supabase. Jalankan file <b>sql-v4-sosial.sql</b> di Supabase → SQL Editor, lalu muat ulang halaman ini.</p></div>`;
+}
+async function signedUrlFor(path){
+  if(!path) return null;
+  const { data } = await supabaseClient.storage.from(BUCKET).createSignedUrl(path, 3600);
+  return data ? data.signedUrl : null;
+}
+async function ensureProfile(){
+  if(!currentUser) return;
+  try{
+    const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+    if(error && sqlMissingMsg(error)){ socialReady=false; return; }
+    if(data){ myProfile=data; }
+    else{
+      const { data: ins, error: e2 } = await supabaseClient.from('profiles').upsert({ id: currentUser.id, email: currentUser.email, display_name: (currentUser.email||'').split('@')[0], last_seen_at: new Date().toISOString() }, { onConflict: 'id' }).select().single();
+      if(e2 && sqlMissingMsg(e2)){ socialReady=false; return; }
+      myProfile = ins || { id: currentUser.id, email: currentUser.email, display_name: (currentUser.email||'').split('@')[0] };
+    }
+    if(myProfile && myProfile.avatar_path){ myProfile.avatar_url = await signedUrlFor(myProfile.avatar_path); }
+    renderProfile();
+  }catch(e){ console.error(e); }
+}
+function startHeartbeat(){
+  if(heartbeatTimer) return;
+  const beat = async ()=>{
+    if(!currentUser) return;
+    try{ await supabaseClient.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', currentUser.id); }catch(e){}
+  };
+  beat();
+  heartbeatTimer = setInterval(beat, 30000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) beat(); });
+}
+function switchTab(name){
+  ['koleksi','feed','teman','profil'].forEach(n=>{
+    document.getElementById('tab'+n.charAt(0).toUpperCase()+n.slice(1)).style.display = n===name ? 'block' : 'none';
+  });
+  document.querySelectorAll('#tabBar .tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  if(name==='feed') loadFeed();
+  if(name==='teman') loadFriends();
+  if(name==='profil'){ renderProfile(); loadMyPosts(); }
+}
+
+/* ----- Feed ----- */
+async function loadFeed(){
+  const box = document.getElementById('feedList');
+  const empty = document.getElementById('feedEmpty');
+  if(!currentUser) return;
+  const { data: posts, error } = await supabaseClient.from('posts').select('*').order('created_at', { ascending:false }).limit(50);
+  if(error){
+    if(sqlMissingMsg(error)){ socialReady=false; box.innerHTML = feedSqlHintHTML(); empty.style.display='none'; }
+    else box.innerHTML = '<div class="empty"><h3>Gagal memuat Feed</h3><p>'+escapeHtml(error.message)+'</p></div>';
+    return;
+  }
+  feedPosts = posts || [];
+  const ids = [...new Set(feedPosts.map(x=>x.owner_id))];
+  if(ids.length){
+    const { data: profs } = await supabaseClient.from('profiles').select('*').in('id', ids);
+    for(const pr of (profs||[])){
+      if(pr.avatar_path) pr.avatar_url = await signedUrlFor(pr.avatar_path);
+      profilesById[pr.id]=pr;
+    }
+  }
+  const postIds = feedPosts.map(x=>x.id);
+  feedLikesByPost = {}; feedCommentsByPost = {};
+  if(postIds.length){
+    const { data: likes } = await supabaseClient.from('likes').select('post_id,user_id').in('post_id', postIds);
+    (likes||[]).forEach(l=>{ (feedLikesByPost[l.post_id]=feedLikesByPost[l.post_id]||[]).push(l.user_id); });
+    const { data: cmts } = await supabaseClient.from('comments').select('*').in('post_id', postIds).order('created_at',{ascending:true});
+    (cmts||[]).forEach(c=>{ (feedCommentsByPost[c.post_id]=feedCommentsByPost[c.post_id]||[]).push(c); });
+  }
+  myLikes = new Set(Object.keys(feedLikesByPost).filter(pid=>feedLikesByPost[pid].includes(currentUser.id)));
+  const { data: fol } = await supabaseClient.from('follows').select('following_id').eq('follower_id', currentUser.id);
+  myFollowing = new Set((fol||[]).map(f=>f.following_id));
+  for(const post of feedPosts){ post._url = await signedUrlFor(post.storage_path); }
+  renderFeed();
+}
+function renderFeed(){
+  const box = document.getElementById('feedList');
+  const empty = document.getElementById('feedEmpty');
+  empty.style.display = feedPosts.length ? 'none' : 'block';
+  box.innerHTML = feedPosts.map(post=>{
+    const prof = profilesById[post.owner_id] || { email: post.owner_email, display_name: (post.owner_email||'').split('@')[0] };
+    const liked = myLikes.has(post.id);
+    const likeCount = (feedLikesByPost[post.id]||[]).length;
+    const cmts = feedCommentsByPost[post.id] || [];
+    const isMine = post.owner_id === currentUser.id;
+    const following = myFollowing.has(post.owner_id);
+    const media = post.kind==='video'
+      ? `<div class="feed-media"><video controls crossorigin="anonymous" preload="metadata" src="${post._url||''}"></video></div>`
+      : `<div class="feed-media"><audio controls crossorigin="anonymous" preload="metadata" src="${post._url||''}"></audio></div>`;
+    return `<article class="feed-card" data-post="${post.id}">
+      <div class="feed-head">
+        ${avatarHtml(prof)}
+        <div class="who"><b>${escapeHtml(prof.display_name||prof.email||'')} ${isOnline(prof.last_seen_at)?'<span class="dot-online" title="Sedang aktif"></span>':'<span class="dot-offline" title="Tidak aktif"></span>'}</b><span>${escapeHtml(prof.email||'')} • ${timeAgo(post.created_at)}</span></div>
+        ${isMine ? `<button class="btn btn-ghost" data-unshare="${post.id}" type="button" style="min-height:36px;padding:0 12px">🗑 Hapus</button>` : `<button class="btn ${following?'btn-ghost':'btn-accent'}" data-follow="${post.owner_id}" type="button" style="min-height:36px;padding:0 14px">${following?'✓ Mengikuti':'＋ Ikuti'}</button>`}
+      </div>
+      <div style="margin-top:10px;font-weight:700">${escapeHtml(post.title||'')}</div>
+      ${media}
+      <div class="feed-actions">
+        <button class="${liked?'liked':''}" data-like="${post.id}" type="button">${liked?'❤️':'🤍'} Suka (${likeCount})</button>
+        <button data-toggle-comments="${post.id}" type="button">💬 Komentar (${cmts.length})</button>
+      </div>
+      <div class="comments" id="cmts-${post.id}" style="display:none">
+        ${cmts.map(c=>`<div class="comment"><b>${escapeHtml(c.user_email||'')}</b><span>${timeAgo(c.created_at)}</span><br>${escapeHtml(c.body||'')}</div>`).join('') || '<div class="comment" style="color:var(--muted)">Belum ada komentar.</div>'}
+        <div class="comment-input"><input placeholder="Tulis komentar..." maxlength="300" data-cmt-input="${post.id}"><button class="btn btn-accent" data-cmt-send="${post.id}" type="button" style="min-height:42px">Kirim</button></div>
+      </div>
+    </article>`;
+  }).join('');
+}
+async function shareToFeed(kind, key){
+  if(!socialReady){ showToast('Fitur sosial belum aktif — jalankan SQL v4 dulu'); return; }
+  const item = kind==='mp3' ? tracks.find(t=>t.id===key) : videos.find(v=>v.storageName===key);
+  if(!item){ showToast('File tidak ditemukan'); return; }
+  showToast('Membagikan ke Feed...');
+  const postId = (crypto.randomUUID ? crypto.randomUUID() : 'p'+Date.now());
+  const sharedPath = 'shared/' + postId + '-' + sanitizeName(item.name || 'file');
+  const { error: cpErr } = await supabaseClient.storage.from(BUCKET).copy(item.storageName, sharedPath);
+  if(cpErr){ showToast('Bagikan gagal: ' + cpErr.message); return; }
+  const { error } = await supabaseClient.from('posts').insert({ id: postId, owner_id: currentUser.id, owner_email: currentUser.email, kind, storage_path: sharedPath, title: item.name, size: item.size });
+  if(error){ showToast('Bagikan gagal: ' + error.message); return; }
+  showToast('Dibagikan ke Feed ✓');
+  loadFeed();
+}
+async function unsharePost(postId){
+  if(!confirm('Hapus postingan ini dari Feed?')) return;
+  const post = feedPosts.find(x=>x.id===postId);
+  await supabaseClient.from('posts').delete().eq('id', postId);
+  if(post) await supabaseClient.storage.from(BUCKET).remove([post.storage_path]);
+  showToast('Postingan dihapus dari Feed');
+  loadFeed(); loadMyPosts();
+}
+async function toggleLike(postId){
+  if(myLikes.has(postId)){
+    await supabaseClient.from('likes').delete().eq('post_id', postId).eq('user_id', currentUser.id);
+  } else {
+    await supabaseClient.from('likes').insert({ post_id: postId, user_id: currentUser.id });
+  }
+  loadFeed();
+}
+async function sendComment(postId){
+  const inp = document.querySelector(`[data-cmt-input="${postId}"]`);
+  const body = (inp && inp.value.trim()) || '';
+  if(!body) return;
+  const { error } = await supabaseClient.from('comments').insert({ post_id: postId, user_id: currentUser.id, user_email: currentUser.email, body });
+  if(error){ showToast('Komentar gagal: ' + error.message); return; }
+  loadFeed();
+}
+async function toggleFollow(uid){
+  if(myFollowing.has(uid)){
+    await supabaseClient.from('follows').delete().eq('follower_id', currentUser.id).eq('following_id', uid);
+  } else {
+    await supabaseClient.from('follows').insert({ follower_id: currentUser.id, following_id: uid });
+  }
+  loadFeed(); renderProfile();
+}
+
+/* ----- Profil ----- */
+async function renderProfile(){
+  if(!currentUser) return;
+  const box = document.getElementById('myAvatar');
+  if(myProfile){
+    box.innerHTML = myProfile.avatar_url ? `<img src="${myProfile.avatar_url}" alt="">` : escapeHtml((myProfile.display_name||myProfile.email||'?').slice(0,2).toUpperCase());
+    document.getElementById('myDisplayName').textContent = myProfile.display_name || myProfile.email;
+    document.getElementById('profileNameInput').value = myProfile.display_name || '';
+  }
+  document.getElementById('myEmailLine').textContent = currentUser.email;
+  try{
+    const { count: f1 } = await supabaseClient.from('follows').select('*', { count:'exact', head:true }).eq('following_id', currentUser.id);
+    const { count: f2 } = await supabaseClient.from('follows').select('*', { count:'exact', head:true }).eq('follower_id', currentUser.id);
+    const { count: f3 } = await supabaseClient.from('posts').select('*', { count:'exact', head:true }).eq('owner_id', currentUser.id);
+    document.getElementById('countFollowers').textContent = f1 || 0;
+    document.getElementById('countFollowing').textContent = f2 || 0;
+    document.getElementById('countMyPosts').textContent = f3 || 0;
+  }catch(e){}
+}
+async function loadMyPosts(){
+  const box = document.getElementById('myPostsList');
+  if(!currentUser) return;
+  const { data, error } = await supabaseClient.from('posts').select('*').eq('owner_id', currentUser.id).order('created_at',{ascending:false});
+  if(error){ box.innerHTML = sqlMissingMsg(error) ? feedSqlHintHTML() : ''; return; }
+  feedPosts = data || [];
+  box.innerHTML = (data||[]).length ? (data||[]).map(p=>`<div class="friend-row"><div class="who"><b>${escapeHtml(p.title||'')}</b><span>${p.kind==='video'?'🎬 Video':'🎵 MP3'} • ${timeAgo(p.created_at)}</span></div><button class="btn btn-ghost" data-unshare="${p.id}" type="button" style="min-height:36px;padding:0 12px">🗑 Hapus</button></div>`).join('') : '<div class="empty"><p>Belum ada postingan. Bagikan lagu/videomu dari tab Koleksi.</p></div>';
+}
+async function saveProfileName(){
+  const name = document.getElementById('profileNameInput').value.trim();
+  if(!name){ showToast('Isi nama tampilan dulu'); return; }
+  const { error } = await supabaseClient.from('profiles').upsert({ id: currentUser.id, email: currentUser.email, display_name: name, last_seen_at: new Date().toISOString() }, { onConflict:'id' });
+  if(error){ showToast('Gagal simpan: ' + error.message); return; }
+  if(myProfile) myProfile.display_name = name;
+  renderProfile(); showToast('Nama profil disimpan ✓');
+}
+async function uploadAvatar(file){
+  if(!file) return;
+  showToast('Mengunggah foto profil...');
+  const stamp = Date.now();
+  const path = 'shared/avatars/' + currentUser.id + '-' + stamp + '-' + sanitizeName(file.name || 'avatar.jpg');
+  const { error } = await supabaseClient.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type || 'image/jpeg' });
+  if(error){ showToast('Upload foto gagal: ' + error.message); return; }
+  const { error: e2 } = await supabaseClient.from('profiles').upsert({ id: currentUser.id, email: currentUser.email, display_name: (myProfile && myProfile.display_name) || (currentUser.email||'').split('@')[0], avatar_path: path, last_seen_at: new Date().toISOString() }, { onConflict:'id' });
+  if(e2){ showToast('Simpan foto gagal: ' + e2.message); return; }
+  if(myProfile) myProfile.avatar_path = path;
+  myProfile.avatar_url = await signedUrlFor(path);
+  renderProfile(); showToast('Foto profil diganti ✓');
+}
+
+/* ----- Teman & Chat ----- */
+async function loadFriends(){
+  if(!currentUser) return;
+  const reqBox = document.getElementById('friendRequests');
+  const listBox = document.getElementById('friendList');
+  const { data: inc, error } = await supabaseClient.from('friend_requests').select('*').eq('to_id', currentUser.id).eq('status','pending');
+  if(error){ if(sqlMissingMsg(error)){ socialReady=false; reqBox.innerHTML = feedSqlHintHTML(); listBox.innerHTML=''; } return; }
+  const { data: out } = await supabaseClient.from('friend_requests').select('*').eq('from_id', currentUser.id).eq('status','pending');
+  const { data: acc } = await supabaseClient.from('friend_requests').select('*').or(`from_id.eq.${currentUser.id},to_id.eq.${currentUser.id}`).eq('status','accepted');
+  const ids = new Set();
+  (inc||[]).forEach(r=>ids.add(r.from_id)); (out||[]).forEach(r=>ids.add(r.to_id)); (acc||[]).forEach(r=>{ ids.add(r.from_id); ids.add(r.to_id); });
+  ids.delete(currentUser.id);
+  if(ids.size){
+    const { data: profs } = await supabaseClient.from('profiles').select('*').in('id', [...ids]);
+    (profs||[]).forEach(pr=>{ if(pr.avatar_path && !pr.avatar_url){} profilesById[pr.id]=pr; });
+    for(const pr of (profs||[])){ if(pr.avatar_path) pr.avatar_url = await signedUrlFor(pr.avatar_path); }
+  }
+  const profOf = id => profilesById[id] || { email: id.slice(0,8)+'…', display_name: 'Pengguna' };
+  reqBox.innerHTML = '';
+  (inc||[]).forEach(r=>{
+    const pr = profOf(r.from_id);
+    reqBox.innerHTML += `<div class="friend-row">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)}</b><span>Mau berteman denganmu</span></div><button class="btn btn-accent" data-accept-friend="${r.id}" type="button" style="min-height:36px;padding:0 12px">Terima</button><button class="btn btn-ghost" data-reject-friend="${r.id}" type="button" style="min-height:36px;padding:0 12px">Tolak</button></div>`;
+  });
+  (out||[]).forEach(r=>{
+    const pr = profOf(r.to_id);
+    reqBox.innerHTML += `<div class="friend-row">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)}</b><span>Permintaan terkirim — menunggu jawaban</span></div></div>`;
+  });
+  if(!(inc||[]).length && !(out||[]).length) reqBox.innerHTML = '<div class="empty"><p>Tidak ada permintaan pertemanan.</p></div>';
+  friendsCache = (acc||[]).map(r=> r.from_id===currentUser.id ? r.to_id : r.from_id);
+  listBox.innerHTML = friendsCache.length ? friendsCache.map(fid=>{
+    const pr = profOf(fid);
+    return `<div class="friend-row">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)} ${isOnline(pr.last_seen_at)?'<span class="dot-online" title="Sedang aktif"></span>':'<span class="dot-offline" title="Tidak aktif"></span>'}</b><span>${escapeHtml(pr.email||'')} • ${isOnline(pr.last_seen_at)?'Aktif sekarang':'Tidak aktif'}</span></div><button class="btn btn-accent" data-chat="${fid}" type="button" style="min-height:36px;padding:0 14px">💬 Chat</button></div>`;
+  }).join('') : '<div class="empty"><p>Belum ada teman. Cari teman lewat email di atas.</p></div>';
+}
+async function searchFriend(){
+  const email = document.getElementById('friendSearchEmail').value.trim().toLowerCase();
+  const box = document.getElementById('friendSearchResult');
+  if(!email){ showToast('Isi email teman dulu'); return; }
+  if(email === (currentUser.email||'').toLowerCase()){ box.innerHTML='<p style="color:var(--muted)">Itu email kamu sendiri.</p>'; return; }
+  const { data, error } = await supabaseClient.from('profiles').select('*').eq('email', email).maybeSingle();
+  if(error){ showToast('Cari gagal: ' + error.message); return; }
+  if(!data){ box.innerHTML = '<p style="color:var(--muted)">Tidak ditemukan akun dengan email itu. Pastikan temanmu sudah daftar di web ini.</p>'; return; }
+  const pr = data; if(pr.avatar_path) pr.avatar_url = await signedUrlFor(pr.avatar_path);
+  profilesById[pr.id]=pr;
+  box.innerHTML = `<div class="friend-row">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)}</b><span>${escapeHtml(pr.email)}</span></div><button class="btn btn-accent" data-add-friend="${pr.id}" type="button" style="min-height:36px;padding:0 14px">＋ Tambah Teman</button></div>`;
+}
+async function addFriend(uid){
+  const { error } = await supabaseClient.from('friend_requests').insert({ from_id: currentUser.id, to_id: uid, status: 'pending' });
+  if(error){ showToast('Gagal kirim: ' + error.message); return; }
+  showToast('Permintaan pertemanan dikirim ✓'); loadFriends();
+}
+async function respondFriend(reqId, accept){
+  if(accept){ await supabaseClient.from('friend_requests').update({ status:'accepted' }).eq('id', reqId); showToast('Kamu berteman sekarang ✓'); }
+  else { await supabaseClient.from('friend_requests').delete().eq('id', reqId); showToast('Permintaan ditolak'); }
+  loadFriends();
+}
+async function openChat(fid){
+  openChatWith = fid;
+  const pr = profilesById[fid] || { email: fid.slice(0,8)+'…', display_name:'Teman' };
+  document.getElementById('chatBox').style.display='block';
+  document.getElementById('chatTitle').textContent = 'Chat dengan ' + (pr.display_name || pr.email);
+  await loadChatMessages();
+  if(chatPollTimer) clearInterval(chatPollTimer);
+  chatPollTimer = setInterval(()=>{ if(openChatWith) loadChatMessages(); }, 5000);
+  document.getElementById('chatBox').scrollIntoView({behavior:'smooth', block:'center'});
+}
+function closeChat(){ openChatWith=null; if(chatPollTimer){ clearInterval(chatPollTimer); chatPollTimer=null; } document.getElementById('chatBox').style.display='none'; }
+async function loadChatMessages(){
+  if(!openChatWith) return;
+  const { data, error } = await supabaseClient.from('messages').select('*').or(`and(sender_id.eq.${currentUser.id},recipient_id.eq.${openChatWith}),and(sender_id.eq.${openChatWith},recipient_id.eq.${currentUser.id})`).order('created_at',{ascending:true}).limit(100);
+  if(error){ console.error(error); return; }
+  const box = document.getElementById('chatMsgs');
+  box.innerHTML = (data||[]).map(m=>`<div class="msg ${m.sender_id===currentUser.id?'me':'them'}">${escapeHtml(m.body||'')}<span>${timeAgo(m.created_at)}</span></div>`).join('') || '<p style="color:var(--muted);font-size:13px">Belum ada pesan. Sapa temanmu!</p>';
+  box.scrollTop = box.scrollHeight;
+}
+async function sendChat(){
+  const inp = document.getElementById('chatInput');
+  const body = inp.value.trim();
+  if(!body || !openChatWith) return;
+  inp.value='';
+  const { error } = await supabaseClient.from('messages').insert({ sender_id: currentUser.id, recipient_id: openChatWith, body });
+  if(error){ showToast('Pesan gagal: ' + error.message); return; }
+  loadChatMessages();
+}
+
 /* Events */
 $('#pickBtn').addEventListener('click', e=>{ e.stopPropagation(); fileInput.click(); });
 dropZone.addEventListener('click', ()=>fileInput.click());
@@ -644,6 +1063,7 @@ trackList.addEventListener('click', e=>{
   const id=btn.dataset.id;
   if(btn.dataset.action==='play'){ if(id===currentId) togglePlay(); else setCurrent(id,true); }
   if(btn.dataset.action==='delete') deleteTrack(id);
+  if(btn.dataset.action==='share') shareToFeed('mp3', id);
 });
 
 $('#playBtn').addEventListener('click', togglePlay);
@@ -660,9 +1080,9 @@ $('#seekRange').addEventListener('input', e=>{ if(audio.duration) audio.currentT
 
 document.getElementById('loginBtn').addEventListener('click', authLogin);
 document.getElementById('signupBtn').addEventListener('click', authSignup);
-document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
+document.getElementById('logoutBtn').addEventListener('click', async ()=>{ if(heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer=null; } closeChat(); await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
 document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
-supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()){ loadCloudTracks(); loadVideos(); } });
+supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()){ loadCloudTracks(); loadVideos(); ensureProfile(); startHeartbeat(); loadFeed(); loadFriends(); } });
 refreshAuthUI().then(logged=>{ if(logged){ loadCloudTracks(); loadVideos(); } else render(); });
 document.getElementById('pickVideoBtn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('videoInput').click(); });
 document.getElementById('videoDropZone').addEventListener('click', ()=>document.getElementById('videoInput').click());
@@ -674,7 +1094,37 @@ document.getElementById('videoList').addEventListener('click', async e=>{
   const playBtn=e.target.closest('[data-vplay]'); const delBtn=e.target.closest('[data-vdel]');
   if(playBtn){ const v=videos.find(x=>x.storageName===playBtn.dataset.vplay); if(v){ const vp=document.getElementById('videoPlayer'); vp.src=v.url; vp.style.display='block'; vp.scrollIntoView({behavior:'smooth', block:'center'}); vp.play().catch(()=>showToast('Tidak bisa memutar video ini')); } }
   if(delBtn){ const name=delBtn.dataset.vdel; const { error } = await supabaseClient.storage.from(BUCKET).remove([name]); if(error){ showToast('Hapus video gagal: '+error.message); return; } await loadVideos(); showToast('Video dihapus'); }
+  const shareBtn=e.target.closest('[data-vshare]');
+  if(shareBtn){ shareToFeed('video', shareBtn.dataset.vshare); }
 });
+document.getElementById('tabBar').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(b) switchTab(b.dataset.tab); });
+document.getElementById('feedList').addEventListener('click', async e=>{
+  const likeBtn=e.target.closest('[data-like]'); const cmtBtn=e.target.closest('[data-toggle-comments]');
+  const sendBtn=e.target.closest('[data-cmt-send]'); const folBtn=e.target.closest('[data-follow]');
+  const unBtn=e.target.closest('[data-unshare]');
+  if(likeBtn){ toggleLike(likeBtn.dataset.like); }
+  if(cmtBtn){ const el=document.getElementById('cmts-'+cmtBtn.dataset.toggleComments); if(el) el.style.display = el.style.display==='none' ? 'block' : 'none'; }
+  if(sendBtn){ sendComment(sendBtn.dataset.cmtSend); }
+  if(folBtn){ toggleFollow(folBtn.dataset.follow); }
+  if(unBtn){ unsharePost(unBtn.dataset.unshare); }
+});
+document.getElementById('feedList').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const inp=e.target.closest('[data-cmt-input]'); if(inp) sendComment(inp.dataset.cmtInput); } });
+document.getElementById('myPostsList').addEventListener('click', e=>{ const un=e.target.closest('[data-unshare]'); if(un) unsharePost(un.dataset.unshare); });
+document.getElementById('profileSaveBtn').addEventListener('click', saveProfileName);
+document.getElementById('avatarPickBtn').addEventListener('click', ()=>document.getElementById('avatarInput').click());
+document.getElementById('avatarInput').addEventListener('change', e=>{ uploadAvatar(e.target.files[0]); e.target.value=''; });
+document.getElementById('friendSearchBtn').addEventListener('click', searchFriend);
+document.getElementById('friendSearchEmail').addEventListener('keydown', e=>{ if(e.key==='Enter') searchFriend(); });
+document.getElementById('friendSearchResult').addEventListener('click', e=>{ const b=e.target.closest('[data-add-friend]'); if(b) addFriend(b.dataset.addFriend); });
+document.getElementById('friendRequests').addEventListener('click', e=>{
+  const acc=e.target.closest('[data-accept-friend]'); const rej=e.target.closest('[data-reject-friend]');
+  if(acc) respondFriend(acc.dataset.acceptFriend, true);
+  if(rej) respondFriend(rej.dataset.rejectFriend, false);
+});
+document.getElementById('friendList').addEventListener('click', e=>{ const b=e.target.closest('[data-chat]'); if(b) openChat(b.dataset.chat); });
+document.getElementById('chatSendBtn').addEventListener('click', sendChat);
+document.getElementById('chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendChat(); });
+document.getElementById('chatCloseBtn').addEventListener('click', closeChat);
 </script>
 </body>
 </html>
