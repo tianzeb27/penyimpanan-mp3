@@ -1068,10 +1068,10 @@ $('#pickBtn').addEventListener('click', e=>{ e.stopPropagation(); diag('Pemilih 
 fileInput.addEventListener('click', e=>e.stopPropagation());
 dropZone.addEventListener('click', ()=>fileInput.click());
 dropZone.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fileInput.click(); }});
-fileInput.addEventListener('change', ()=>{ const fs=fileInput.files; if(fs&&fs.length) diag('File diterima: '+[...fs].map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih kembali TANPA file — change jalan tapi 0 file.'); addFiles(fs); fileInput.value=''; });
+fileInput.addEventListener('change', ()=>{ const fs=[...fileInput.files]; fileInput.value=''; if(fs.length) diag('File diterima: '+fs.map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih kembali TANPA file — change jalan tapi 0 file.'); addFiles(fs); });
 ['dragenter','dragover'].forEach(ev=>dropZone.addEventListener(ev, e=>{ e.preventDefault(); dropZone.classList.add('drag'); }));
 ['dragleave','drop'].forEach(ev=>dropZone.addEventListener(ev, e=>{ e.preventDefault(); dropZone.classList.remove('drag'); }));
-dropZone.addEventListener('drop', e=> addFiles(e.dataTransfer.files));
+dropZone.addEventListener('drop', e=> addFiles([...e.dataTransfer.files]));
 window.addEventListener('dragover', e=>e.preventDefault()); window.addEventListener('drop', e=>e.preventDefault());
 
 $('#searchInput').addEventListener('input', render);
@@ -1108,8 +1108,8 @@ refreshAuthUI().then(logged=>{ if(logged){ loadCloudTracks(); loadVideos(); } el
 document.getElementById('pickVideoBtn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('videoInput').click(); });
 document.getElementById('videoInput').addEventListener('click', e=>e.stopPropagation());
 document.getElementById('videoDropZone').addEventListener('click', ()=>document.getElementById('videoInput').click());
-document.getElementById('videoInput').addEventListener('change', e=>{ const fs=e.target.files; if(fs&&fs.length) diag('Video diterima: '+[...fs].map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih video kembali TANPA file.'); addVideoFiles(fs); e.target.value=''; });
-document.getElementById('videoDropZone').addEventListener('drop', e=>{ e.preventDefault(); addVideoFiles(e.dataTransfer.files); });
+document.getElementById('videoInput').addEventListener('change', e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) diag('Video diterima: '+fs.map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih video kembali TANPA file.'); addVideoFiles(fs); });
+document.getElementById('videoDropZone').addEventListener('drop', e=>{ e.preventDefault(); addVideoFiles([...e.dataTransfer.files]); });
 ['dragenter','dragover'].forEach(ev=>document.getElementById('videoDropZone').addEventListener(ev, e=>{ e.preventDefault(); document.getElementById('videoDropZone').classList.add('drag'); }));
 ['dragleave','drop'].forEach(ev=>document.getElementById('videoDropZone').addEventListener(ev, e=>{ e.preventDefault(); document.getElementById('videoDropZone').classList.remove('drag'); }));
 document.getElementById('videoList').addEventListener('click', async e=>{
