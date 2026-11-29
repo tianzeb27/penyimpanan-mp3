@@ -142,9 +142,25 @@
   <header class="top">
     <div class="badge"><i></i> Koleksi Musik Pribadi</div>
     <h1>Penyimpanan<br><span>MP3 Kamu.</span></h1>
-    <p class="lead">Upload lagu dari HP atau laptop — tersimpan di cloud Supabase, jadi semua orang yang buka link ini bisa melihat dan memutarnya. Tanpa daftar, tanpa ribet.</p>
+    <p class="lead">Upload lagu dari HP atau laptop — tersimpan di cloud Supabase, di direktori privat akun kamu sendiri. Hanya kamu yang bisa melihat dan memutar lagumu, seperti Terabox.</p>
+    <div id="userBar" style="display:none;margin-top:12px;align-items:center;gap:10px;flex-wrap:wrap"><span class="badge" style="text-transform:none;letter-spacing:0" id="userEmail"></span><button class="btn btn-ghost" id="logoutBtn" type="button" style="min-height:36px;padding:0 14px">Keluar</button></div>
   </header>
 
+
+  <div id="authBox" style="display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px 20px;margin:22px 0 16px;max-width:480px">
+    <h2 style="margin:0 0 6px;font-size:22px">Masuk / Daftar Akun</h2>
+    <p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 16px">Buat akun dengan email & kata sandi — lagumu tersimpan di direktori privat akunmu sendiri, tidak bisa dilihat akun lain.</p>
+    <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px">Email</label>
+    <input id="authEmail" type="email" placeholder="nama@email.com" style="width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:15px;color:var(--text);margin-bottom:12px">
+    <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px">Kata sandi (min 6 karakter)</label>
+    <input id="authPass" type="password" placeholder="••••••••" style="width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);padding:0 14px;font-size:15px;color:var(--text);margin-bottom:16px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-accent" id="loginBtn" type="button">Masuk</button>
+      <button class="btn btn-ghost" id="signupBtn" type="button">Daftar Akun Baru</button>
+    </div>
+    <p id="authMsg" style="color:var(--muted);font-size:13px;line-height:1.5;margin:12px 0 0"></p>
+  </div>
+  <div id="appBox" style="display:none">
   <div class="stats">
     <div class="stat accent"><b id="statCount">0</b><span>Total Lagu</span></div>
     <div class="stat"><b id="statSize">0 MB</b><span>Total Ukuran</span></div>
@@ -160,7 +176,7 @@
       <button class="btn btn-accent" id="pickBtn" type="button">＋ Pilih File MP3</button>
       <button class="btn btn-ghost" id="playAllBtn" type="button">▶ Putar Semua</button>
     </div>
-    <div class="hint">File tersimpan di cloud Supabase (bucket mp3) — semua orang yang buka link ini melihat lagu yang sama.</div>
+    <div class="hint">File tersimpan di direktori privat akun kamu di cloud Supabase — hanya kamu yang bisa melihatnya.</div>
     <input type="file" id="fileInput" accept=".mp3,audio/mpeg,audio/*" multiple hidden>
   </div>
 
@@ -204,7 +220,8 @@
     <div class="tip"><b>🔎 Cari cepat</b><p>Ketik judul di kolom pencarian — daftar langsung tersaring tanpa perlu reload halaman.</p></div>
   </div>
 
-  <footer>Dibuat untuk Tian Zeb • File tersimpan di Supabase, bisa diputar semua orang yang buka link ini.</footer>
+  </div>
+  <footer>Dibuat untuk Tian Zeb • File tersimpan privat di direktori akun masing-masing di Supabase.</footer>
 </div>
 
 <!-- PLAYER -->
@@ -245,19 +262,66 @@ const BUCKET = 'mp3';
 let supabaseClient = null;
 try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e){ console.error('Supabase init gagal', e); }
 let cloudError = '';
+let currentUser = null;
+function userPrefix(){ return currentUser ? currentUser.id + '/' : ''; }
+async function refreshAuthUI(){
+  const { data } = await supabaseClient.auth.getSession();
+  currentUser = data.session ? data.session.user : null;
+  const logged = !!currentUser;
+  document.getElementById('authBox').style.display = logged ? 'none' : 'block';
+  document.getElementById('appBox').style.display = logged ? 'block' : 'none';
+  document.getElementById('userBar').style.display = logged ? 'flex' : 'none';
+  if(logged){ document.getElementById('userEmail').textContent = currentUser.email; }
+  return logged;
+}
+async function authLogin(){
+  const email=document.getElementById('authEmail').value.trim();
+  const pass=document.getElementById('authPass').value;
+  const msg=document.getElementById('authMsg');
+  if(!email || pass.length<6){ msg.textContent='Isi email dan kata sandi min 6 karakter.'; return; }
+  msg.textContent='Masuk...';
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+  if(error){ msg.textContent='Gagal masuk: '+error.message; return; }
+  msg.textContent=''; await afterLogin();
+}
+async function authSignup(){
+  const email=document.getElementById('authEmail').value.trim();
+  const pass=document.getElementById('authPass').value;
+  const msg=document.getElementById('authMsg');
+  if(!email || pass.length<6){ msg.textContent='Isi email dan kata sandi min 6 karakter.'; return; }
+  msg.textContent='Mendaftar...';
+  const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
+  if(error){ msg.textContent='Gagal daftar: '+error.message; return; }
+  if(!data.session){ msg.textContent='Akun dibuat! Cek email kamu untuk konfirmasi, lalu tekan Masuk.'; return; }
+  msg.textContent=''; await afterLogin();
+}
+async function afterLogin(){
+  if(await refreshAuthUI()){ tracks=[]; currentId=null; await document.getElementById('loginBtn').addEventListener('click', authLogin);
+document.getElementById('signupBtn').addEventListener('click', authSignup);
+document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
+document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
+supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()) loadCloudTracks(); });
+refreshAuthUI().then(logged=>{ if(logged) loadCloudTracks(); else render(); }); showToast('Selamat datang, '+currentUser.email); }
+}
 function storageNameOf(t){ return t.storageName || t.name; }
 function displayNameOf(storageName){ return storageName.replace(/^\d{8}-\d{6}-/, ''); }
 function sanitizeName(n){ return n.replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-').slice(0,120); }
 async function loadCloudTracks(){
   if(!supabaseClient) { cloudError='Supabase belum terhubung'; render(); return; }
-  const { data, error } = await supabaseClient.storage.from(BUCKET).list('', { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+  if(!currentUser){ tracks=[]; render(); return; }
+  const prefix = userPrefix();
+  const { data, error } = await supabaseClient.storage.from(BUCKET).list(prefix, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
   if(error){ cloudError = 'Gagal memuat dari Supabase: ' + error.message; console.error(error); render(); showToast(cloudError); return; }
   cloudError='';
-  tracks = (data||[]).filter(o=>o.name && !o.name.endsWith('/')).map(o=>{
-    const pub = supabaseClient.storage.from(BUCKET).getPublicUrl(o.name).data.publicUrl;
+  const files = (data||[]).filter(o=>o.name && !o.name.endsWith('/'));
+  tracks = [];
+  for(const o of files){
+    const full = prefix + o.name;
+    const { data: signed } = await supabaseClient.storage.from(BUCKET).createSignedUrl(full, 3600);
+    const url = signed ? signed.signedUrl : supabaseClient.storage.from(BUCKET).getPublicUrl(full).data.publicUrl;
     const name = displayNameOf(o.name);
-    return { id: 'cloud-'+o.name, storageName: o.name, name, size: (o.metadata && o.metadata.size) || 0, duration: null, url: pub, color: colorFor(name), addedAt: o.created_at ? new Date(o.created_at).getTime() : Date.now() };
-  });
+    tracks.push({ id: 'cloud-'+full, storageName: full, name, size: (o.metadata && o.metadata.size) || 0, duration: null, url, color: colorFor(name), addedAt: o.created_at ? new Date(o.created_at).getTime() : Date.now() });
+  }
   render();
   tracks.forEach(t=>loadDuration(t).then(()=>render()));
   if(!currentId && tracks.length) setCurrent(tracks[0].id, false);
@@ -359,17 +423,23 @@ async function addFiles(fileList){
   const files=[...fileList].filter(f=> /audio|mp3/i.test(f.type) || /\.mp3$/i.test(f.name));
   if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
   if(!supabaseClient){ showToast('Supabase belum terhubung'); return; }
+  if(!currentUser){ showToast('Masuk dulu untuk upload'); return; }
   let added=0, failed=0;
   for(const file of files){
     const stamp = new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + new Date().toTimeString().slice(0,8).replace(/:/g,'');
-    const storageName = stamp + '-' + sanitizeName(file.name);
+    const storageName = userPrefix() + stamp + '-' + sanitizeName(file.name);
     showToast('Mengunggah ' + file.name + ' ke cloud...');
     const { error } = await supabaseClient.storage.from(BUCKET).upload(storageName, file, { upsert: false, contentType: 'audio/mpeg' });
     if(error){ failed++; console.error(error); showToast('Upload gagal: ' + error.message); continue; }
     added++;
   }
-  await loadCloudTracks();
-  if(added) showToast(added+' lagu diunggah ke cloud — semua orang bisa memutarnya');
+  await document.getElementById('loginBtn').addEventListener('click', authLogin);
+document.getElementById('signupBtn').addEventListener('click', authSignup);
+document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
+document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
+supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()) loadCloudTracks(); });
+refreshAuthUI().then(logged=>{ if(logged) loadCloudTracks(); else render(); });
+  if(added) showToast(added+' lagu diunggah ke direktori privat kamu');
   if(failed) setTimeout(()=>showToast(failed+' file gagal diunggah. Cek policy Supabase.'), 600);
 }
 
@@ -486,7 +556,12 @@ audio.addEventListener('play', ()=>{ isPlaying=true; updatePlayerUI(); render();
 audio.addEventListener('pause', ()=>{ isPlaying=false; updatePlayerUI(); });
 $('#seekRange').addEventListener('input', e=>{ if(audio.duration) audio.currentTime=(parseFloat(e.target.value)/100)*audio.duration; });
 
-loadCloudTracks();
+document.getElementById('loginBtn').addEventListener('click', authLogin);
+document.getElementById('signupBtn').addEventListener('click', authSignup);
+document.getElementById('logoutBtn').addEventListener('click', async ()=>{ await supabaseClient.auth.signOut(); tracks=[]; currentId=null; isPlaying=false; audio.pause(); refreshAuthUI(); render(); showToast('Kamu sudah keluar'); });
+document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
+supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()) loadCloudTracks(); });
+refreshAuthUI().then(logged=>{ if(logged) loadCloudTracks(); else render(); });
 </script>
 </body>
 </html>
