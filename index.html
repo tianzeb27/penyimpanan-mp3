@@ -224,13 +224,12 @@
   <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Upload file MP3">
     <div class="drop-icon">🎵</div>
     <h2>Tarik & letakkan file MP3 di sini</h2>
-    <p>atau klik untuk memilih file dari perangkat kamu<br>Ketuk tombol → pilih <b>Foto &amp; video</b> → Audio → ketuk lagunya sekali, langsung ter-upload • Format .mp3 / audio</p>
+    <p>atau klik untuk memilih file dari perangkat kamu<br>Ketuk tombol → buka File / folder dulu → ketuk lagunya sekali, langsung ter-upload • Format .mp3 / audio</p>
     <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <button class="btn btn-accent" id="pickBtn" type="button">＋ Pilih File MP3</button>
+      <span style="position:relative;display:inline-block"><button class="btn btn-accent" id="pickBtn" type="button">＋ Pilih File MP3</button><input type="file" id="fileInput" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></span>
       <button class="btn btn-ghost" id="playAllBtn" type="button">▶ Putar Semua</button>
     </div>
     <div class="hint">File tersimpan di direktori privat akun kamu di cloud Supabase — hanya kamu yang bisa melihatnya.</div>
-    <input type="file" id="fileInput" hidden>
   </div>
 
   <div class="storage">
@@ -274,12 +273,11 @@
   <div class="drop" id="videoDropZone" role="button" tabindex="0" aria-label="Upload file video">
     <div class="drop-icon">🎬</div>
     <h2>Tarik &amp; letakkan file video di sini</h2>
-    <p>atau klik untuk memilih video dari perangkat kamu<br>Ketuk tombol → pilih <b>Foto &amp; video</b> → Video → ketuk videonya sekali, langsung ter-upload • Bebas video apa saja</p>
+    <p>atau klik untuk memilih video dari perangkat kamu<br>Ketuk tombol → buka File / folder dulu → ketuk videonya sekali, langsung ter-upload • Bebas video apa saja</p>
     <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <button class="btn btn-accent" id="pickVideoBtn" type="button">＋ Pilih File Video</button>
+      <span style="position:relative;display:inline-block"><button class="btn btn-accent" id="pickVideoBtn" type="button">＋ Pilih File Video</button><input type="file" id="videoInput" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></span>
     </div>
     <div class="hint">Video tersimpan di direktori privat akun kamu di cloud Supabase — hanya kamu yang bisa melihatnya.</div>
-    <input type="file" id="videoInput" hidden>
   </div>
   <video id="videoPlayer" controls crossorigin="anonymous" style="width:100%;border-radius:16px;display:none;background:#000;margin-top:14px" preload="metadata"></video>
   <div class="list" id="videoList" style="margin-top:14px"></div>
@@ -562,9 +560,9 @@ async function addFiles(fileList){
   });
   if(!fresh.length) return;
   uploading = true;
-  document.getElementById('pickBtn').disabled = true;
+  document.getElementById('pickBtn').disabled = true; fileInput.disabled = true;
   dropZone.style.pointerEvents = 'none'; dropZone.style.opacity = '0.6';
-  try { await doUpload(fresh); } finally { uploading = false; document.getElementById('pickBtn').disabled = false; dropZone.style.pointerEvents = ''; dropZone.style.opacity = ''; }
+  try { await doUpload(fresh); } finally { uploading = false; document.getElementById('pickBtn').disabled = false; fileInput.disabled = false; dropZone.style.pointerEvents = ''; dropZone.style.opacity = ''; }
   return;
 }
 async function doUpload(files){
@@ -717,7 +715,7 @@ async function addVideoFiles(fileList){
   if(!fresh.length) return;
   if(!currentUser){ showToast('Masuk dulu untuk upload'); return; }
   uploadingVideo = true;
-  document.getElementById('pickVideoBtn').disabled = true;
+  document.getElementById('pickVideoBtn').disabled = true; document.getElementById('videoInput').disabled = true;
   const dz = document.getElementById('videoDropZone'); dz.style.pointerEvents='none'; dz.style.opacity='0.6';
   try{
     let added=0, failed=0;
@@ -732,7 +730,7 @@ async function addVideoFiles(fileList){
     await loadVideos();
     if(added){ showToast(added+' video diunggah ke direktori privat kamu'); diag('Berhasil: '+added+' video tersimpan di cloud.'); }
     if(failed) setTimeout(()=>showToast(failed+' video gagal diunggah.'), 600);
-  } finally { uploadingVideo=false; document.getElementById('pickVideoBtn').disabled=false; dz.style.pointerEvents=''; dz.style.opacity=''; }
+  } finally { uploadingVideo=false; document.getElementById('pickVideoBtn').disabled=false; document.getElementById('videoInput').disabled=false; dz.style.pointerEvents=''; dz.style.opacity=''; }
 }
 
 
@@ -1064,7 +1062,8 @@ async function sendChat(){
 }
 
 /* Events */
-$('#pickBtn').addEventListener('click', e=>{ e.stopPropagation(); diag('Pemilih file dibuka… ketuk lagunya sekali.'); fileInput.click(); });
+$('#pickBtn').addEventListener('click', e=>{ e.stopPropagation(); diag('Pemilih file dibuka… ketuk lagunya sekali.'); });
+fileInput.addEventListener('click', e=>e.stopPropagation());
 dropZone.addEventListener('click', ()=>fileInput.click());
 dropZone.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fileInput.click(); }});
 fileInput.addEventListener('change', ()=>{ const fs=fileInput.files; if(fs&&fs.length) diag('File diterima: '+[...fs].map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih kembali TANPA file — change jalan tapi 0 file.'); addFiles(fs); fileInput.value=''; });
@@ -1104,7 +1103,8 @@ document.getElementById('logoutBtn').addEventListener('click', async ()=>{ if(he
 document.getElementById('authPass').addEventListener('keydown', e=>{ if(e.key==='Enter') authLogin(); });
 supabaseClient.auth.onAuthStateChange(async ()=>{ if(await refreshAuthUI()){ loadCloudTracks(); loadVideos(); ensureProfile(); startHeartbeat(); loadFeed(); loadFriends(); } });
 refreshAuthUI().then(logged=>{ if(logged){ loadCloudTracks(); loadVideos(); } else render(); });
-document.getElementById('pickVideoBtn').addEventListener('click', e=>{ e.stopPropagation(); document.getElementById('videoInput').click(); });
+document.getElementById('pickVideoBtn').addEventListener('click', e=>{ e.stopPropagation(); });
+document.getElementById('videoInput').addEventListener('click', e=>e.stopPropagation());
 document.getElementById('videoDropZone').addEventListener('click', ()=>document.getElementById('videoInput').click());
 document.getElementById('videoInput').addEventListener('change', e=>{ const fs=e.target.files; if(fs&&fs.length) diag('Video diterima: '+[...fs].map(f=>(f.name||'tanpa-nama')+' ('+(f.size/1048576).toFixed(1)+' MB)').join(', ')+' — mengunggah…'); else diag('Pemilih video kembali TANPA file.'); addVideoFiles(fs); e.target.value=''; });
 document.getElementById('videoDropZone').addEventListener('drop', e=>{ e.preventDefault(); addVideoFiles(e.dataTransfer.files); });
