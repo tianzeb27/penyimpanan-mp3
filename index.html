@@ -440,8 +440,9 @@ async function loadDuration(track){
 async function addFiles(fileList){
   if(uploading){ showToast('Masih mengunggah — tunggu sampai selesai dulu ya'); return; }
   await loadCloudTracks();
-  const files=[...fileList].filter(f=> (!f.type && !f.name) || /audio|mp3/i.test(f.type||'') || /\.mp3$/i.test(f.name||''));
-  if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
+  const files=[...fileList].filter(f=> f && f.size > 0);
+  if(!fileList || !fileList.length){ showToast('Tidak ada file yang terpilih — coba pilih file lagi'); return; }
+  if(!files.length){ showToast('File kosong (0 byte) — pilih file lain'); return; }
   // skip file yang namanya sudah ada di daftar (anti-dobel)
   const seen = new Set();
   const fresh = files.filter(f=>{
@@ -592,8 +593,9 @@ function renderVideos(){
 async function addVideoFiles(fileList){
   if(uploadingVideo){ showToast('Masih mengunggah video — tunggu sampai selesai dulu ya'); return; }
   await loadVideos();
-  const files=[...fileList].filter(f=> (!f.type && !f.name) || /video/i.test(f.type||'') || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name||''));
-  if(!files.length){ showToast('File tidak dikenali — pilih file video ya'); return; }
+  const files=[...fileList].filter(f=> f && f.size > 0);
+  if(!fileList || !fileList.length){ showToast('Tidak ada file video yang terpilih — coba pilih file lagi'); return; }
+  if(!files.length){ showToast('File video kosong (0 byte) — pilih file lain'); return; }
   const seen = new Set();
   const fresh = files.filter(f=>{
     const key = (f.name||'tanpa-nama.mp4').toLowerCase() + '|' + f.size;
