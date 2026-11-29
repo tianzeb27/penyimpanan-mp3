@@ -222,13 +222,13 @@
   <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Upload file MP3">
     <div class="drop-icon">🎵</div>
     <h2>Tarik & letakkan file MP3 di sini</h2>
-    <p>atau klik untuk memilih file dari perangkat kamu<br>Bisa pilih banyak file sekaligus • Format .mp3 / audio</p>
+    <p>atau klik untuk memilih file dari perangkat kamu<br>Pilih <b>File Saya</b> lalu cari lagumu • Bisa banyak file sekaligus • Format .mp3 / audio</p>
     <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <button class="btn btn-accent" id="pickBtn" type="button">＋ Pilih File MP3</button>
       <button class="btn btn-ghost" id="playAllBtn" type="button">▶ Putar Semua</button>
     </div>
     <div class="hint">File tersimpan di direktori privat akun kamu di cloud Supabase — hanya kamu yang bisa melihatnya.</div>
-    <input type="file" id="fileInput" accept=".mp3,audio/mpeg,audio/*" multiple hidden>
+    <input type="file" id="fileInput" accept="*/*" multiple hidden>
   </div>
 
   <div class="storage">
@@ -272,12 +272,12 @@
   <div class="drop" id="videoDropZone" role="button" tabindex="0" aria-label="Upload file video">
     <div class="drop-icon">🎬</div>
     <h2>Tarik &amp; letakkan file video di sini</h2>
-    <p>atau klik untuk memilih video dari perangkat kamu<br>Bisa pilih banyak file sekaligus • Bebas video apa saja</p>
+    <p>atau klik untuk memilih video dari perangkat kamu<br>Pilih <b>File Saya</b> lalu cari videomu • Bisa banyak file sekaligus • Bebas video apa saja</p>
     <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <button class="btn btn-accent" id="pickVideoBtn" type="button">＋ Pilih File Video</button>
     </div>
     <div class="hint">Video tersimpan di direktori privat akun kamu di cloud Supabase — hanya kamu yang bisa melihatnya.</div>
-    <input type="file" id="videoInput" accept="video/*,.mp4,.mov,.webm,.mkv,.avi" multiple hidden>
+    <input type="file" id="videoInput" accept="*/*" multiple hidden>
   </div>
   <video id="videoPlayer" controls crossorigin="anonymous" style="width:100%;border-radius:16px;display:none;background:#000;margin-top:14px" preload="metadata"></video>
   <div class="list" id="videoList" style="margin-top:14px"></div>
@@ -543,9 +543,10 @@ async function loadDuration(track){
 async function addFiles(fileList){
   if(uploading){ showToast('Masih mengunggah — tunggu sampai selesai dulu ya'); return; }
   await loadCloudTracks();
-  const files=[...fileList].filter(f=> f && f.size > 0);
   if(!fileList || !fileList.length){ showToast('Tidak ada file yang terpilih — coba pilih file lagi'); return; }
-  if(!files.length){ showToast('File kosong (0 byte) — pilih file lain'); return; }
+  const isAudio = f => f && f.size > 0 && ((!f.type && !f.name) || /audio|mp3/i.test(f.type||'') || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name||''));
+  const files=[...fileList].filter(isAudio);
+  if(!files.length){ showToast('File tidak dikenali — pilih file MP3 / audio ya'); return; }
   // skip file yang namanya sudah ada di daftar (anti-dobel)
   const seen = new Set();
   const fresh = files.filter(f=>{
@@ -697,9 +698,10 @@ function renderVideos(){
 async function addVideoFiles(fileList){
   if(uploadingVideo){ showToast('Masih mengunggah video — tunggu sampai selesai dulu ya'); return; }
   await loadVideos();
-  const files=[...fileList].filter(f=> f && f.size > 0);
   if(!fileList || !fileList.length){ showToast('Tidak ada file video yang terpilih — coba pilih file lagi'); return; }
-  if(!files.length){ showToast('File video kosong (0 byte) — pilih file lain'); return; }
+  const isVideo = f => f && f.size > 0 && ((!f.type && !f.name) || /video/i.test(f.type||'') || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(f.name||''));
+  const files=[...fileList].filter(isVideo);
+  if(!files.length){ showToast('File tidak dikenali — pilih file video ya'); return; }
   const seen = new Set();
   const fresh = files.filter(f=>{
     const key = (f.name||'tanpa-nama.mp4').toLowerCase() + '|' + f.size;
