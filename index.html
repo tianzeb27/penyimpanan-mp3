@@ -351,7 +351,7 @@
 </div>
 
 <!-- PLAYER -->
-<div class="player" id="player">
+<div class="player" id="player" style="display:none">
   <div class="player-top">
     <div class="player-cover" id="playerCover">♪</div>
     <div class="player-meta">
@@ -519,6 +519,7 @@ function render(){
 }
 
 function updatePlayerUI(){
+  document.getElementById('player').style.display = isPlaying ? '' : 'none';
   const cur = tracks.find(t=>t.id===currentId);
   $('#playBtn').textContent = isPlaying ? '⏸' : '▶';
   $('#statStatus').textContent = cur ? (isPlaying ? 'Sedang Diputar' : 'Jeda') : 'Siap Putar';
