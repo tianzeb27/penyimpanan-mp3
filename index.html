@@ -312,7 +312,7 @@
     </div>
     <div class="section-head" style="margin-top:18px"><div><h2 style="font-size:18px">Permintaan Pertemanan</h2><p>Yang masuk &amp; yang kamu kirim.</p></div></div>
     <div id="friendRequests"></div>
-    <div class="section-head" style="margin-top:18px"><div><h2 style="font-size:18px">Daftar Teman</h2><p>Ketuk 💬 untuk chat.</p></div></div>
+    <div class="section-head" style="margin-top:18px"><div><h2 style="font-size:18px">Daftar Teman</h2><p>Ketuk nama atau 👤 untuk lihat profil, 💬 untuk chat.</p></div></div>
     <div id="friendList"></div>
     <div class="chat-box" id="chatBox" style="display:none">
       <div style="display:flex;align-items:center;gap:10px"><b id="chatTitle" style="flex:1">Chat</b><button class="btn btn-ghost" id="chatCloseBtn" type="button" style="min-height:36px;padding:0 14px">Tutup</button></div>
@@ -378,6 +378,14 @@
 </div>
 
 <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
+
+<div id="friendProfileModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;padding:18px 12px;overflow-y:auto">
+  <div class="profile-card" style="max-width:430px;width:100%;margin:24px auto;position:relative">
+    <button id="friendProfileClose" class="btn btn-ghost" type="button" style="position:absolute;top:10px;right:10px;min-height:36px;padding:0 14px">✕ Tutup</button>
+    <div id="friendProfileBody"></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -1006,7 +1014,7 @@ async function loadFriends(){
   listBox.innerHTML = friendsCache.length ? friendsCache.map(fid=>{
     const pr = profOf(fid);
     const n = unreadByFriend[fid] || 0;
-    return `<div class="friend-row">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)} ${isOnline(pr.last_seen_at)?'<span class="dot-online" title="Sedang aktif"></span>':'<span class="dot-offline" title="Tidak aktif"></span>'}</b><span>${escapeHtml(pr.email||'')} • ${isOnline(pr.last_seen_at)?'Aktif sekarang':'Tidak aktif'}</span></div>${n?`<span class="unread-badge" title="${n} pesan belum dibaca">${n}</span>`:''}<button class="btn btn-accent" data-chat="${fid}" type="button" style="min-height:36px;padding:0 14px">💬 Chat</button></div>`;
+    return `<div class="friend-row"><span data-view-profile="${fid}" style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:0">${avatarHtml(pr,'small')}<div class="who"><b>${escapeHtml(pr.display_name||pr.email)} ${isOnline(pr.last_seen_at)?'<span class="dot-online" title="Sedang aktif"></span>':'<span class="dot-offline" title="Tidak aktif"></span>'}</b><span>${escapeHtml(pr.email||'')} • ${isOnline(pr.last_seen_at)?'Aktif sekarang':'Tidak aktif'}</span></div></span>${n?`<span class="unread-badge" title="${n} pesan belum dibaca">${n}</span>`:''}<button class="btn btn-ghost" data-view-profile="${fid}" type="button" style="min-height:36px;padding:0 12px">👤 Profil</button><button class="btn btn-accent" data-chat="${fid}" type="button" style="min-height:36px;padding:0 14px">💬 Chat</button></div>`;
   }).join('') : '<div class="empty"><p>Belum ada teman. Cari teman lewat email di atas.</p></div>';
 }
 async function searchFriend(){
@@ -1042,6 +1050,33 @@ async function openChat(fid){
   document.getElementById('chatBox').scrollIntoView({behavior:'smooth', block:'center'});
 }
 function closeChat(){ openChatWith=null; if(chatPollTimer){ clearInterval(chatPollTimer); chatPollTimer=null; } document.getElementById('chatBox').style.display='none'; }
+let viewingFriendId = null;
+async function viewFriendProfile(fid){
+  viewingFriendId = fid;
+  const pr = profilesById[fid] || { email: fid.slice(0,8)+'…', display_name:'Teman' };
+  const modal = document.getElementById('friendProfileModal');
+  const body = document.getElementById('friendProfileBody');
+  const following = myFollowing.has(fid);
+  body.innerHTML = `${avatarHtml(pr)}<h2 style="margin:4px 0 2px;font-size:22px">${escapeHtml(pr.display_name||pr.email)}</h2><p style="color:var(--muted);margin:0;font-size:14px">${escapeHtml(pr.email||'')}</p><p style="margin:8px 0 0;font-size:14px">${isOnline(pr.last_seen_at)?'<span class="dot-online"></span> Aktif sekarang':'<span class="dot-offline"></span> Tidak aktif'}</p><div class="profile-stats"><div><b id="fpFollowers">…</b><span>Followers</span></div><div><b id="fpFollowing">…</b><span>Following</span></div><div><b id="fpPosts">…</b><span>Postingan</span></div></div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ${following?'btn-ghost':'btn-accent'}" data-fp-follow type="button" style="min-height:40px;padding:0 16px">${following?'✓ Mengikuti':'＋ Ikuti'}</button><button class="btn btn-accent" data-fp-chat type="button" style="min-height:40px;padding:0 16px">💬 Chat</button></div><div id="fpPostsList" style="margin-top:16px;text-align:left"><p style="color:var(--muted);font-size:13px">Memuat postingan...</p></div>`;
+  modal.style.display='block';
+  try{
+    const { count: f1 } = await supabaseClient.from('follows').select('*', { count:'exact', head:true }).eq('following_id', fid);
+    const { count: f2 } = await supabaseClient.from('follows').select('*', { count:'exact', head:true }).eq('follower_id', fid);
+    const { data: posts } = await supabaseClient.from('posts').select('*').eq('owner_id', fid).order('created_at',{ascending:false}).limit(20);
+    const e1=document.getElementById('fpFollowers'); if(e1) e1.textContent = f1 || 0;
+    const e2=document.getElementById('fpFollowing'); if(e2) e2.textContent = f2 || 0;
+    const e3=document.getElementById('fpPosts'); if(e3) e3.textContent = (posts||[]).length;
+    const list=document.getElementById('fpPostsList');
+    if(list){
+      if(!posts || !posts.length){ list.innerHTML = '<p style="color:var(--muted);font-size:13px">Belum ada postingan di Feed.</p>'; }
+      else{
+        for(const p of posts){ p._url = await signedUrlFor(p.storage_path); }
+        list.innerHTML = '<h3 style="font-size:15px;margin:0 0 4px">Postingan di Feed</h3>' + posts.map(p=>`<div style="border-top:1px solid var(--line);padding:10px 0"><b style="font-size:14px">${escapeHtml(p.title||'')}</b> <span style="color:var(--muted);font-size:12px">${p.kind==='video'?'🎬 Video':'🎵 MP3'} • ${timeAgo(p.created_at)}</span>${p.kind==='video'?`<video controls crossorigin="anonymous" preload="metadata" src="${p._url||''}" style="width:100%;border-radius:12px;background:#000;margin-top:8px"></video>`:`<audio controls crossorigin="anonymous" preload="metadata" src="${p._url||''}" style="width:100%;margin-top:8px"></audio>`}</div>`).join('');
+      }
+    }
+  }catch(e){ console.error(e); }
+}
+function closeFriendProfile(){ viewingFriendId=null; document.getElementById('friendProfileModal').style.display='none'; }
 async function markChatRead(fid){
   try{ await supabaseClient.from('messages').update({ is_read: true }).eq('sender_id', fid).eq('recipient_id', currentUser.id).eq('is_read', false); }catch(e){}
 }
@@ -1144,10 +1179,16 @@ document.getElementById('friendRequests').addEventListener('click', e=>{
   if(acc) respondFriend(acc.dataset.acceptFriend, true);
   if(rej) respondFriend(rej.dataset.rejectFriend, false);
 });
-document.getElementById('friendList').addEventListener('click', e=>{ const b=e.target.closest('[data-chat]'); if(b) openChat(b.dataset.chat); });
+document.getElementById('friendList').addEventListener('click', e=>{ const b=e.target.closest('[data-chat]'); if(b) openChat(b.dataset.chat); const v=e.target.closest('[data-view-profile]'); if(v) viewFriendProfile(v.dataset.viewProfile); });
 document.getElementById('chatSendBtn').addEventListener('click', sendChat);
 document.getElementById('chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendChat(); });
 document.getElementById('chatCloseBtn').addEventListener('click', closeChat);
+document.getElementById('friendProfileClose').addEventListener('click', closeFriendProfile);
+document.getElementById('friendProfileModal').addEventListener('click', e=>{
+  if(e.target.id==='friendProfileModal') closeFriendProfile();
+  const ch=e.target.closest('[data-fp-chat]'); if(ch && viewingFriendId){ const fid=viewingFriendId; closeFriendProfile(); openChat(fid); }
+  const fo=e.target.closest('[data-fp-follow]'); if(fo && viewingFriendId){ const fid=viewingFriendId; toggleFollow(fid); setTimeout(()=>{ if(viewingFriendId===fid) viewFriendProfile(fid); }, 1200); }
+});
 </script>
 </body>
 </html>
